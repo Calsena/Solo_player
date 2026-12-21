@@ -88,6 +88,12 @@ static func add_tattoo(arm, item, y, side):
 			add_box(arm, Vector3(0.042, 0.04, 0.008), Vector3((col - 1) * 0.042, down, 0.103), color)
 			add_box(arm, Vector3(0.008, 0.04, 0.042), Vector3(side * 0.093, down, (1 - col) * side * 0.042), color)
 
+# Upo o tayo ng kopya ng character sa mga window (kapareho ng look.gd)
+static func pose(model, sitting):
+	model.position.y = -0.65 if sitting else 0.0
+	for leg in ["LegR", "LegL"]:
+		model.get_node(leg).rotation.x = -PI / 2 if sitting else 0.0
+
 static func hold(arm, item, x):
 	if item == "":
 		return

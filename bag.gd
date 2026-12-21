@@ -430,6 +430,7 @@ func update_bonus():
 	stats.sp = min(stats.sp, stats.max_sp())
 
 func _process(_delta):
+	gear.pose(model, $"../Player/Rest".sitting)  # sumusunod sa upo ng character
 	open_button.position = hud.status.position - Vector2(0, 38)
 
 	# Bag sa gitna; kung tatama sa Skill Book, uusog pakaliwa

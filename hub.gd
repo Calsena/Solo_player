@@ -17,6 +17,7 @@ var power_label = Label.new()
 var rows = {}
 var gear = preload("res://gear.gd")
 var models = []  # mga kopya ng character sa portrait at stats window
+var preview_model  # kopya sa stats window
 var preview_camera
 var view_yaw = 0.0
 var view_pitch = 0.0
@@ -140,6 +141,7 @@ func make_preview():
 		model.rotation = Vector3.ZERO
 		view.add_child(model)
 		models.append(model)
+		preview_model = model
 	return holder
 
 # Left click + drag sa frame: iikot ang tingin sa character
@@ -159,6 +161,8 @@ func update_preview_camera():
 	preview_camera.basis = Basis.from_euler(Vector3(-view_pitch, view_yaw, 0))
 
 func _process(_delta):
+	if preview_model != null:
+		gear.pose(preview_model, $"../Player/Rest".sitting)
 	if panel.visible:
 		# Laging nasa gitna
 		panel.position = ((get_viewport().get_visible_rect().size - panel.size) / 2).floor()
