@@ -1,14 +1,17 @@
 extends Node3D
 
-# Galaw ng aura, wings, at spirit
+# Galaw ng aura, wings, elemental, at guardian
 var kind = ""
 
 func _process(_delta):
 	var time = Time.get_ticks_msec() / 1000.0
 	if kind == "wing":
 		rotation.y = get_meta("side") * (0.15 + sin(time * 3.0) * 0.2)
-	elif kind == "spirit":
+	elif kind == "elemental":
 		position = Vector3(cos(time * 1.5) * 0.7, 1.7 + sin(time * 3.0) * 0.12, sin(time * 1.5) * 0.7)
+	elif kind == "guardian":
+		# Lumulutang sa likod; hindi bumababa kahit nakaupo ang character
+		position = Vector3(0, sin(time * 2.0) * 0.08 - get_parent().position.y, -0.95)
 	elif kind == "aura":
 		# Nananatili sa lupa kahit nakaupo ang character
 		position.y = 0.05 - get_parent().position.y

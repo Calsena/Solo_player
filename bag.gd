@@ -9,14 +9,16 @@ var items = {
 	"Cotton Shirt": 1, "Leather Vest": 1, "Traveler Cape": 1, "Boots": 1,
 	"Life Necklace": 1, "Mana Earring": 6,
 	"Fire Aura": 1, "Holy Aura": 1, "Angel Wings": 1, "Demon Wings": 1,
-	"Fire Spirit": 1, "Water Spirit": 1,
+	"Fire Elemental": 1, "Water Elemental": 1, "Earth Elemental": 1, "Wind Elemental": 1,
+	"Guardian Angel": 1, "Leather Gloves": 1, "Face Mask": 1, "Leather Belt": 1,
 	"Ring of Power": 4, "Ring of Life": 3, "Ring of Mana": 3,
 }
 # Right at Left ang kamay: dual weapon, o weapon + shield
 var equipment = {
 	"Head": "", "Armor": "", "Cape": "", "Shoes": "",
 	"Right": "", "Left": "", "Necklace": "",
-	"Wings": "", "Aura": "", "Spirit": "",
+	"Wings": "", "Aura": "", "Elemental": "",
+	"Mask": "", "Gloves": "", "Belt": "", "Guardian": "",
 	"Earring R1": "", "Earring R2": "", "Earring R3": "",
 	"Earring L1": "", "Earring L2": "", "Earring L3": "",
 	"Ring 1": "", "Ring 2": "", "Ring 3": "", "Ring 4": "", "Ring 5": "",
@@ -88,9 +90,11 @@ func make_body():
 	# Mga suot sa magkabilang gilid ng character frame
 	var top = HBoxContainer.new()
 	left.add_child(top)
+	add_slots(top, VBoxContainer.new(), ["Mask", "Gloves", "Belt"])
 	add_slots(top, VBoxContainer.new(), ["Head", "Armor", "Cape", "Shoes", "Wings"])
 	top.add_child(make_preview())
-	add_slots(top, VBoxContainer.new(), ["Right", "Left", "Necklace", "Aura", "Spirit"])
+	add_slots(top, VBoxContainer.new(), ["Right", "Left", "Necklace", "Aura", "Elemental"])
+	add_slots(top, VBoxContainer.new(), ["Guardian"])
 
 	add_title(left, "Earrings (kanan | kaliwa)")
 	var ears = HBoxContainer.new()
@@ -143,7 +147,7 @@ func add_slots(parent, box, slots):
 		cell.pressed.connect(unequip.bind(slot))
 		var hint = Label.new()
 		hint.name = "Hint"
-		hint.text = slot.split(" ")[0] if slot != "Necklace" else "Neck"
+		hint.text = {"Necklace": "Neck", "Elemental": "Elem", "Guardian": "Guard"}.get(slot, slot.split(" ")[0])
 		if slot.begins_with("Ring"):
 			hint.text = slot.trim_prefix("Ring ")
 		elif slot.begins_with("Earring"):
@@ -269,7 +273,25 @@ func make_item_icon(item):
 				var width = 10 - i * 2
 				image.fill_rect(Rect2i(11 - width, 6 + i * 4, width, 3), color)
 				image.fill_rect(Rect2i(13, 6 + i * 4, width, 3), color)
-		"Spirit":
+		"Mask":
+			image.fill_rect(Rect2i(2, 9, 20, 2), color.lightened(0.3))  # tali
+			image.fill_rect(Rect2i(6, 8, 12, 10), color)
+			image.fill_rect(Rect2i(8, 12, 8, 1), color.lightened(0.3))
+		"Gloves":
+			for x in [3, 13]:
+				image.fill_rect(Rect2i(x, 4, 8, 11), color)
+				image.fill_rect(Rect2i(x + 1, 15, 6, 5), color.darkened(0.3))
+		"Belt":
+			image.fill_rect(Rect2i(2, 9, 20, 6), color)
+			image.fill_rect(Rect2i(9, 8, 6, 8), gold)
+			image.fill_rect(Rect2i(11, 10, 2, 4), color)
+		"Guardian":
+			image.fill_rect(Rect2i(8, 2, 8, 2), gold)  # halo
+			image.fill_rect(Rect2i(10, 5, 4, 4), color)
+			image.fill_rect(Rect2i(9, 10, 6, 12), color)
+			for x in [2, 17]:
+				image.fill_rect(Rect2i(x, 7, 5, 11), color.darkened(0.15))
+		"Elemental":
 			image.fill_rect(Rect2i(7, 8, 10, 11), color)
 			image.fill_rect(Rect2i(10, 3, 4, 4), color.lightened(0.4))
 			image.fill_rect(Rect2i(9, 12, 2, 3), Color.BLACK)
