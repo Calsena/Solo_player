@@ -1,31 +1,47 @@
 extends Node
 
 # Tattoo summoning: ritual circle sa paa, black hole sa taas, at doon lalabas ang summon
-# S1-S4 sa action bar (o Shift+1 hanggang Shift+4): tawagin o pabalikin
+# Sariling mga button (hindi skill slot) o F1-F4: tawagin o pabalikin ang spirit
 const GEAR = preload("res://gear.gd")
-const SLOTS = ["Tattoo R1", "Tattoo R2", "Tattoo L1", "Tattoo L2"]  # S1 hanggang S4
+const SLOTS = ["Tattoo R1", "Tattoo R2", "Tattoo L1", "Tattoo L2"]  # F1 hanggang F4
 const COST = 5  # SP
 const DURATION = 3.0  # segundo ng ritual
-const PORTAL_HEIGHT = 3.9
+const PORTAL_HEIGHT = 4.4
+const COOLDOWN = 10.0  # segundo bago matawag ulit
+const FADE = 1.5  # segundo ng paglalaho
 
 @onready var player = $"../Player"
 @onready var look = $"../Player/Look"
 @onready var rest = $"../Player/Rest"
 @onready var stats = $"../Player/Stats"
 @onready var bag = $"../Bag"
-@onready var cells = $"../Skills".summon_cells
+@onready var hud = $"../HUB"
+@onready var camera = $"../Camera3D"
 
 var summons = {}  # slot -> {node, item, age}
 var ritual = {}  # walang laman kapag walang ritual
 var time = 0.0
+var cooldowns = {}  # slot -> natitirang segundo
+var buttons = []
+var bar = HBoxContainer.new()
 
 func _ready():
+	# Hiwalay sa action bar, katabi ng I at K
+	var layer = CanvasLayer.new()
+	add_child(layer)
+	layer.add_child(bar)
 	for i in SLOTS.size():
-		cells[i].pressed.connect(toggle.bind(SLOTS[i]))
+		var button = Button.new()
+		button.custom_minimum_size = Vector2(44, 34)
+		button.focus_mode = Control.FOCUS_NONE
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.pressed.connect(toggle.bind(SLOTS[i]))
+		bar.add_child(button)
+		buttons.append(button)
 
 func _unhandled_input(event):
-	if event is InputEventKey and event.pressed and not event.echo and event.shift_pressed:
-		var index = [KEY_1, KEY_2, KEY_3, KEY_4].find(event.keycode)
+	if event is InputEventKey and event.pressed and not event.echo:
+		var index = [KEY_F1, KEY_F2, KEY_F3, KEY_F4].find(event.keycode)
 		if index >= 0:
 			toggle(SLOTS[index])
 
@@ -34,7 +50,7 @@ func toggle(slot):
 		dismiss(slot)
 		return
 	var item = bag.equipment[slot]
-	if item == "" or not ritual.is_empty() or stats.sp < COST:
+	if item == "" or not ritual.is_empty() or stats.sp < COST or cooldowns.has(slot):
 		return
 	rest.set_sitting(false)
 	player.target = player.position  # nakatigil habang nagri-ritual
@@ -86,6 +102,10 @@ func make_portal():
 	var portal = Node3D.new()
 	add_child(portal)
 	portal.position = player.position + Vector3(0, PORTAL_HEIGHT, 0)
+	var face = Node3D.new()  # itinatayo ang butas
+	face.name = "Face"
+	face.rotation.x = PI / 2
+	portal.add_child(face)
 	var disc = CylinderMesh.new()
 	disc.top_radius = 0.9
 	disc.bottom_radius = 0.9
@@ -93,10 +113,10 @@ func make_portal():
 	disc.material = GEAR.glow(Color.BLACK)
 	var hole = MeshInstance3D.new()
 	hole.mesh = disc
-	portal.add_child(hole)
+	face.add_child(hole)
 	var swirl = Node3D.new()
 	swirl.name = "Swirl"
-	portal.add_child(swirl)
+	face.add_child(swirl)
 	add_torus(swirl, 0.95, 0.09, Color("7b2ff7"))
 	add_torus(swirl, 1.2, 0.03, Color("c77dff"))
 	for arm in 4:
@@ -151,7 +171,8 @@ func update_ritual(delta):
 	ritual.circle.get_child(0).rotation.y = time * 0.8
 	ritual.circle.get_child(1).rotation.y = -time * 1.3
 	ritual.portal.scale = Vector3.ONE * max(clamp((age - 0.7) / 0.8, 0.0, 1.0) * fade, 0.01)
-	ritual.portal.get_node("Swirl").rotation.y = -time * 4.0
+	ritual.portal.rotation.y = camera.yaw  # laging nakaharap sa tumitingin
+	ritual.portal.get_node("Face/Swirl").rotation.y = -time * 4.0
 	ritual.glow.scale = Vector3.ONE * (1.0 + sin(time * 14.0) * 0.15)
 
 	# Lalabas ang summon sa portal pagdating ng ika-1.6 na segundo
@@ -167,9 +188,42 @@ func update_ritual(delta):
 	if age >= DURATION:
 		end_ritual()
 
+# Spirit: unti-unting naglalaho habang umaakyat ang mga butil
 func dismiss(slot):
-	summons[slot].node.queue_free()
+	var summon = summons[slot]
+	if summon.has("leaving"):
+		return
+	summon.leaving = 0.0
+	for emitter in summon.node.find_children("*", "CPUParticles3D", true, false):
+		emitter.emitting = false
+	var color = GEAR.color_of(summon.item).lightened(0.45)
+	var dust = GEAR.add_particles(self, color, 0.09, 80, 1.2)
+	dust.position = summon.node.position + Vector3(0, 0.4, 0)
+	dust.preprocess = 0.0
+	dust.local_coords = false
+	dust.emission_sphere_radius = 0.8
+	dust.spread = 35.0
+	dust.initial_velocity_min = 0.4
+	dust.initial_velocity_max = 1.3
+	dust.scale_amount_min = 0.4
+	summon.dust = dust
+
+func fade_away(slot, delta):
+	var summon = summons[slot]
+	summon.leaving += delta
+	var alpha = max(1.0 - summon.leaving / FADE, 0.0)
+	for mesh in summon.node.find_children("*", "MeshInstance3D", true, false):
+		var material = mesh.mesh.material
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color.a = alpha
+	summon.node.position.y += delta * 0.5
+	if summon.leaving < FADE:
+		return
+	summon.dust.emitting = false
+	get_tree().create_timer(summon.dust.lifetime).timeout.connect(summon.dust.queue_free)
+	summon.node.queue_free()
 	summons.erase(slot)
+	cooldowns[slot] = COOLDOWN
 	bag.summoned.erase(slot)  # balik sa braso ang tattoo
 	stats.changed.emit()
 
@@ -266,6 +320,8 @@ func _process(delta):
 		var summon = summons[slot]
 		if bag.equipment[slot] != summon.item:  # inalis o pinalitan ang tattoo
 			dismiss(slot)
+		if summon.has("leaving"):
+			fade_away(slot, delta)
 			continue
 		summon.age += delta
 		var node = summon.node
@@ -287,11 +343,27 @@ func _process(delta):
 			else:
 				pieces[i].position.x = sin(time * 4.0 - i * 0.7) * 0.16
 
-	# Icon at tooltip sa S1-S4
+	for slot in cooldowns.keys():
+		cooldowns[slot] -= delta
+		if cooldowns[slot] <= 0:
+			cooldowns.erase(slot)
+	refresh_buttons()
+
+# Lumalabas lang ang button kapag may suot na tattoo sa slot
+func refresh_buttons():
+	bar.position = hud.status.position + Vector2(128, -38)
 	for i in SLOTS.size():
-		var item = bag.equipment[SLOTS[i]]
-		if cells[i].get_meta("item", "") != item:
-			cells[i].set_meta("item", item)
-			cells[i].icon = null if item == "" else bag.make_item_icon(item)
-			cells[i].tooltip_text = "" if item == "" else "Summon %s (%d SP)\nShift+%d" % [item.replace(" Tattoo", ""), COST, i + 1]
-		cells[i].modulate = Color(1.4, 1.2, 0.6) if summons.has(SLOTS[i]) else Color.WHITE
+		var slot = SLOTS[i]
+		var item = bag.equipment[slot]
+		var button = buttons[i]
+		button.visible = item != ""
+		if item == "":
+			continue
+		if button.get_meta("item", "") != item:
+			button.set_meta("item", item)
+			button.icon = bag.make_item_icon(item)
+			button.tooltip_text = "Summon %s spirit (%d SP)\nF%d" % [item.replace(" Tattoo", ""), COST, i + 1]
+		var wait = cooldowns.get(slot, 0.0)
+		button.text = str(ceili(wait)) if wait > 0 else ""
+		button.disabled = wait > 0
+		button.modulate = Color(1.4, 1.2, 0.6) if summons.has(slot) else Color.WHITE

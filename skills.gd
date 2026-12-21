@@ -1,7 +1,5 @@
 extends CanvasLayer
 
-var summon_cells = []  # S1-S4, para sa tattoo summoning
-
 func _ready():
 	# Isang hilera ng 20 sa kaliwang ibaba
 	var frame = PanelContainer.new()
@@ -19,11 +17,7 @@ func _ready():
 	for i in 10:
 		bar.add_child(make_cell(str((i + 1) % 10)))
 	for i in 10:
-		var cell = make_cell("S" + str((i + 1) % 10))
-		cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		bar.add_child(cell)
-		if i < 4:
-			summon_cells.append(cell)
+		bar.add_child(make_cell("S" + str((i + 1) % 10)))
 
 func make_cell(number):
 	var cell = Button.new()
