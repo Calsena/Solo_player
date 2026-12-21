@@ -57,6 +57,8 @@ static func apply(model, equipment):
 		add_element_effect(model, equipment["Elemental"])
 	if equipment["Guardian"] != "":
 		add_guardian(model, color_of(equipment["Guardian"]))
+	if equipment["Title"] != "":
+		add_title(model, equipment["Title"])
 	if equipment["Music"] != "":
 		add_music_aura(model, color_of(equipment["Music"]))
 	if equipment["Aura"] != "":
@@ -87,6 +89,17 @@ static func add_tattoo(arm, item, y, side):
 			var down = y + (1.5 - row) * 0.04
 			add_box(arm, Vector3(0.042, 0.04, 0.008), Vector3((col - 1) * 0.042, down, 0.103), color)
 			add_box(arm, Vector3(0.008, 0.04, 0.042), Vector3(side * 0.093, down, (1 - col) * side * 0.042), color)
+
+# Title sa ibabaw ng pangalan
+static func add_title(model, item):
+	var holder = add_animated(model, "title")
+	var label = Label3D.new()
+	label.text = "< %s >" % item
+	label.modulate = color_of(item)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font_size = 48
+	label.outline_size = 14
+	holder.add_child(label)
 
 # Upo o tayo ng kopya ng character sa mga window (kapareho ng look.gd)
 static func pose(model, sitting):

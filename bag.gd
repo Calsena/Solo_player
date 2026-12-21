@@ -11,6 +11,7 @@ var items = {
 	"Fire Aura": 1, "Holy Aura": 1, "Music Aura": 1, "Marriage Vow": 1, "Angel Wings": 1, "Demon Wings": 1,
 	"Fire Elemental": 1, "Water Elemental": 1, "Earth Elemental": 1, "Wind Elemental": 1,
 	"Guardian Angel": 1, "Leather Gloves": 1, "Face Mask": 1, "Leather Belt": 1,
+	"Dragon Slayer": 1, "Guardian Chosen": 1, "Arcane Sage": 1,
 	"Dragon Tattoo": 1, "Wolf Tattoo": 1, "Phoenix Tattoo": 1, "Serpent Tattoo": 1,
 	"Ring of Power": 4, "Ring of Life": 3, "Ring of Mana": 3,
 }
@@ -19,7 +20,7 @@ var equipment = {
 	"Head": "", "Armor": "", "Cape": "", "Shoes": "",
 	"Right": "", "Left": "", "Necklace": "",
 	"Wings": "", "Aura": "", "Elemental": "",
-	"Mask": "", "Gloves": "", "Belt": "", "Guardian": "", "Vow": "", "Music": "",
+	"Mask": "", "Gloves": "", "Belt": "", "Guardian": "", "Vow": "", "Music": "", "Title": "",
 	"Tattoo R1": "", "Tattoo R2": "", "Tattoo L1": "", "Tattoo L2": "",
 	"Earring R1": "", "Earring R2": "", "Earring R3": "",
 	"Earring L1": "", "Earring L2": "", "Earring L3": "",
@@ -96,7 +97,7 @@ func make_body():
 	add_slots(top, VBoxContainer.new(), ["Head", "Armor", "Cape", "Shoes", "Wings"])
 	top.add_child(make_preview())
 	add_slots(top, VBoxContainer.new(), ["Right", "Left", "Necklace", "Aura", "Elemental"])
-	add_slots(top, VBoxContainer.new(), ["Guardian", "Tattoo L1", "Tattoo L2", "Vow", "Music"])
+	add_slots(top, VBoxContainer.new(), ["Guardian", "Tattoo L1", "Tattoo L2", "Vow", "Music", "Title"])
 
 	add_title(left, "Earrings (kanan | kaliwa)")
 	var ears = HBoxContainer.new()
@@ -296,6 +297,12 @@ func make_item_icon(item):
 			image.fill_rect(Rect2i(9, 10, 6, 12), color)
 			for x in [2, 17]:
 				image.fill_rect(Rect2i(x, 7, 5, 11), color.darkened(0.15))
+		"Title":
+			image.fill_rect(Rect2i(2, 7, 20, 10), color)  # laso na may pangalan
+			image.fill_rect(Rect2i(5, 10, 14, 2), color.darkened(0.5))
+			image.fill_rect(Rect2i(5, 13, 9, 2), color.darkened(0.5))
+			for x in [2, 18]:
+				image.fill_rect(Rect2i(x, 17, 4, 4), color.darkened(0.3))
 		"Music":
 			image.fill_rect(Rect2i(9, 4, 2, 14), color)
 			image.fill_rect(Rect2i(18, 3, 2, 13), color)
