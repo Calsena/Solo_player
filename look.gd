@@ -23,8 +23,12 @@ func _ready():
 
 	for x in [-0.4, 0.4]:
 		arms.append(add_limb(Vector3(x, 1.45, 0), Vector3(0.18, 0.65, 0.2), skin))
+	arms[0].name = "ArmR"  # dito ikakabit ang hawak na weapon
+	arms[1].name = "ArmL"
 	for x in [-0.16, 0.16]:
 		legs.append(add_limb(Vector3(x, 0.8, 0), Vector3(0.24, 0.8, 0.26), pants))
+	legs[0].name = "LegR"
+	legs[1].name = "LegL"
 
 	last_position = player.position
 

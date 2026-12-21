@@ -7,6 +7,7 @@ var level = 1
 var experience = 0
 var points = 5
 var attributes = {"STR": 1, "AGI": 1, "VIT": 1, "INT": 1, "DEX": 1, "LUK": 1}
+var gear = {}  # dagdag na STR, VIT, INT mula sa suot
 var hp = 0
 var sp = 0
 
@@ -14,11 +15,14 @@ func _ready():
 	hp = max_hp()
 	sp = max_sp()
 
+func total(key):
+	return attributes[key] + gear.get(key, 0)
+
 func max_hp():
-	return 40 + level * 10 + attributes["VIT"] * 5
+	return 40 + level * 10 + total("VIT") * 5
 
 func max_sp():
-	return 10 + level * 2 + attributes["INT"] * 3
+	return 10 + level * 2 + total("INT") * 3
 
 func exp_needed():
 	return level * 100

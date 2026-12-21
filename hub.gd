@@ -15,6 +15,11 @@ var title_label = Label.new()
 var points_label = Label.new()
 var power_label = Label.new()
 var rows = {}
+var gear = preload("res://gear.gd")
+var models = []  # mga kopya ng character sa portrait at stats window
+var preview_camera
+var view_yaw = 0.0
+var view_pitch = 0.0
 
 func _ready():
 	make_status()
@@ -56,6 +61,7 @@ func make_status():
 		model.position = Vector3.ZERO
 		model.rotation = Vector3.ZERO
 		view.add_child(model)
+		models.append(model)
 
 	# Pangalan at mga bar
 	var box = VBoxContainer.new()
@@ -72,14 +78,23 @@ func make_status():
 		box.add_child(pair[0])
 		box.add_child(pair[1])
 
-# Stats window na lumalabas kapag naka-hover
+# Stats window na lumalabas sa gitna kapag na-left click ang character frame
 func make_character_frame():
 	panel.visible = false
 	add_child(panel)
 
 	var main = VBoxContainer.new()
 	panel.add_child(main)
-	main.add_child(title_label)
+	var header = HBoxContainer.new()
+	main.add_child(header)
+	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title_label)
+	var close = Button.new()
+	close.text = "X"
+	close.focus_mode = Control.FOCUS_NONE
+	close.pressed.connect(toggle_stats)
+	header.add_child(close)
+	panel.mouse_force_pass_scroll_events = false
 
 	var content = HBoxContainer.new()
 	main.add_child(content)
@@ -110,11 +125,13 @@ func make_preview():
 	view.own_world_3d = true
 	holder.add_child(view)
 
-	var camera = Camera3D.new()
-	camera.position = Vector3(0, 1.1, 3.2)
-	camera.fov = 45
-	view.add_child(camera)
-	view.add_child(DirectionalLight3D.new())
+	preview_camera = Camera3D.new()
+	preview_camera.fov = 45
+	view.add_child(preview_camera)
+	preview_camera.add_child(DirectionalLight3D.new())  # sumusunod ang ilaw sa tingin
+	update_preview_camera()
+	holder.gui_input.connect(turn_preview.bind(holder))
+	holder.tooltip_text = "Left click + drag para iikot"
 
 	var look = get_node_or_null("../Player/Look")
 	if look != null:
@@ -122,16 +139,40 @@ func make_preview():
 		model.position = Vector3.ZERO
 		model.rotation = Vector3.ZERO
 		view.add_child(model)
+		models.append(model)
 	return holder
 
-# Buksan kapag nasa frame o stats window ang mouse
+# Left click + drag sa frame: iikot ang tingin sa character
+func turn_preview(event, holder):
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		view_yaw -= event.relative.x * 0.01
+		view_pitch = clamp(view_pitch + event.relative.y * 0.01, deg_to_rad(-20), deg_to_rad(60))
+		update_preview_camera()
+	if event is InputEventMouse:
+		holder.accept_event()  # hindi gagalaw ang camera ng laro
+
+func update_preview_camera():
+	var away = Vector3(0, sin(view_pitch), cos(view_pitch)) * 3.2
+	preview_camera.position = Vector3(0, 1.1, 0) + away.rotated(Vector3.UP, view_yaw)
+	preview_camera.basis = Basis.from_euler(Vector3(-view_pitch, view_yaw, 0))
+
 func _process(_delta):
-	var mouse = get_viewport().get_mouse_position()
-	var over_frame = status.get_global_rect().has_point(mouse)
-	var over_panel = panel.visible and panel.get_global_rect().has_point(mouse)
-	panel.visible = over_frame or over_panel
 	if panel.visible:
-		panel.position = status.position - Vector2(0, panel.size.y)
+		# Laging nasa gitna
+		panel.position = ((get_viewport().get_visible_rect().size - panel.size) / 2).floor()
+
+# Left click sa character frame: buksan o isara ang stats window
+func _input(event):
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if status.get_global_rect().has_point(event.position):
+			toggle_stats()
+			get_viewport().set_input_as_handled()  # hindi iikot ang camera
+
+func toggle_stats():
+	panel.visible = not panel.visible
+	var bag = get_node_or_null("../Bag")
+	if panel.visible and bag != null:
+		bag.panel.visible = false  # isa lang ang bukas sa gitna
 
 func refresh():
 	info.text = "%s  Lv. %d" % [stats.player_name, stats.level]
@@ -141,17 +182,17 @@ func refresh():
 	set_bar(exp_label, exp_bar, "EXP", stats.experience, stats.exp_needed())
 	points_label.text = "Stat points: %d" % stats.points
 	for key in rows:
-		rows[key][0].text = "%s: %d" % [key, stats.attributes[key]]
+		var extra = stats.gear.get(key, 0)
+		rows[key][0].text = "%s: %d" % [key, stats.attributes[key]] + (" (+%d)" % extra if extra > 0 else "")
 		rows[key][1].disabled = stats.points == 0
 
-	# ATK at DEF kasama ang suot na equipment
-	var atk = stats.attributes["STR"]
-	var defense = stats.attributes["VIT"]
+	# ATK at DEF kasama ang suot, at itsura ng character
 	var bag = get_node_or_null("../Bag")
 	if bag != null:
-		atk += bag.bonus.get(bag.equipment["Weapon"], 0)
-		defense += bag.bonus.get(bag.equipment["Armor"], 0)
-	power_label.text = "ATK: %d   DEF: %d" % [atk, defense]
+		var power = bag.power(stats)
+		power_label.text = "ATK: %d   DEF: %d" % [power.x, power.y]
+		for model in models:
+			gear.apply(model, bag.equipment)
 
 func set_bar(label, bar, title, value, maximum):
 	label.text = "%s %d / %d" % [title, value, maximum]
