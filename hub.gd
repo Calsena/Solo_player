@@ -152,8 +152,10 @@ func turn_preview(event, holder):
 		holder.accept_event()  # hindi gagalaw ang camera ng laro
 
 func update_preview_camera():
-	var away = Vector3(0, sin(view_pitch), cos(view_pitch)) * 4.2
-	preview_camera.position = Vector3(0, 1.1, 0) + away.rotated(Vector3.UP, view_yaw)
+	var bag = get_node_or_null("../Bag")
+	var big = bag != null and bag.equipment["Guardian"] != ""  # umaatras para kasya ang anghel
+	var away = Vector3(0, sin(view_pitch), cos(view_pitch)) * (8.0 if big else 4.2)
+	preview_camera.position = Vector3(0, 2.2 if big else 1.1, 0) + away.rotated(Vector3.UP, view_yaw)
 	preview_camera.basis = Basis.from_euler(Vector3(-view_pitch, view_yaw, 0))
 
 func _process(_delta):
@@ -191,6 +193,7 @@ func refresh():
 	if bag != null:
 		var power = bag.power(stats)
 		power_label.text = "ATK: %d   DEF: %d" % [power.x, power.y]
+		update_preview_camera()
 		for model in models:
 			gear.apply(model, bag.equipment)
 

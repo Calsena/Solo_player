@@ -11,6 +11,7 @@ var items = {
 	"Fire Aura": 1, "Holy Aura": 1, "Angel Wings": 1, "Demon Wings": 1,
 	"Fire Elemental": 1, "Water Elemental": 1, "Earth Elemental": 1, "Wind Elemental": 1,
 	"Guardian Angel": 1, "Leather Gloves": 1, "Face Mask": 1, "Leather Belt": 1,
+	"Dragon Tattoo": 1, "Wolf Tattoo": 1, "Phoenix Tattoo": 1, "Serpent Tattoo": 1,
 	"Ring of Power": 4, "Ring of Life": 3, "Ring of Mana": 3,
 }
 # Right at Left ang kamay: dual weapon, o weapon + shield
@@ -19,6 +20,7 @@ var equipment = {
 	"Right": "", "Left": "", "Necklace": "",
 	"Wings": "", "Aura": "", "Elemental": "",
 	"Mask": "", "Gloves": "", "Belt": "", "Guardian": "",
+	"Tattoo R1": "", "Tattoo R2": "", "Tattoo L1": "", "Tattoo L2": "",
 	"Earring R1": "", "Earring R2": "", "Earring R3": "",
 	"Earring L1": "", "Earring L2": "", "Earring L3": "",
 	"Ring 1": "", "Ring 2": "", "Ring 3": "", "Ring 4": "", "Ring 5": "",
@@ -90,11 +92,11 @@ func make_body():
 	# Mga suot sa magkabilang gilid ng character frame
 	var top = HBoxContainer.new()
 	left.add_child(top)
-	add_slots(top, VBoxContainer.new(), ["Mask", "Gloves", "Belt"])
+	add_slots(top, VBoxContainer.new(), ["Mask", "Gloves", "Belt", "Tattoo R1", "Tattoo R2"])
 	add_slots(top, VBoxContainer.new(), ["Head", "Armor", "Cape", "Shoes", "Wings"])
 	top.add_child(make_preview())
 	add_slots(top, VBoxContainer.new(), ["Right", "Left", "Necklace", "Aura", "Elemental"])
-	add_slots(top, VBoxContainer.new(), ["Guardian"])
+	add_slots(top, VBoxContainer.new(), ["Guardian", "Tattoo L1", "Tattoo L2"])
 
 	add_title(left, "Earrings (kanan | kaliwa)")
 	var ears = HBoxContainer.new()
@@ -150,6 +152,8 @@ func add_slots(parent, box, slots):
 		hint.text = {"Necklace": "Neck", "Elemental": "Elem", "Guardian": "Guard"}.get(slot, slot.split(" ")[0])
 		if slot.begins_with("Ring"):
 			hint.text = slot.trim_prefix("Ring ")
+		elif slot.begins_with("Tattoo"):
+			hint.text = "Tat\n" + slot.trim_prefix("Tattoo ")
 		elif slot.begins_with("Earring"):
 			hint.text = slot.trim_prefix("Earring ")
 		hint.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -193,8 +197,9 @@ func turn_preview(event, holder):
 		holder.accept_event()  # para hindi lumakad ang character sa likod ng window
 
 func update_preview_camera():
-	var center = Vector3(0, 1.15, 0)
-	var away = Vector3(0, sin(view_pitch), cos(view_pitch)) * 4.2
+	var big = equipment["Guardian"] != ""
+	var center = Vector3(0, 2.2 if big else 1.15, 0)
+	var away = Vector3(0, sin(view_pitch), cos(view_pitch)) * (7.2 if big else 4.2)
 	preview_camera.position = center + away.rotated(Vector3.UP, view_yaw)
 	preview_camera.basis = Basis.from_euler(Vector3(-view_pitch, view_yaw, 0))
 
@@ -291,6 +296,10 @@ func make_item_icon(item):
 			image.fill_rect(Rect2i(9, 10, 6, 12), color)
 			for x in [2, 17]:
 				image.fill_rect(Rect2i(x, 7, 5, 11), color.darkened(0.15))
+		"Tattoo":
+			image.fill_rect(Rect2i(7, 2, 10, 20), Color("f1c27d"))  # braso
+			for i in 4:
+				image.fill_rect(Rect2i(8 + (i % 2) * 4, 5 + i * 3, 5, 3), color)
 		"Elemental":
 			image.fill_rect(Rect2i(7, 8, 10, 11), color)
 			image.fill_rect(Rect2i(10, 3, 4, 4), color.lightened(0.4))
@@ -340,6 +349,7 @@ func refresh():
 	var total = power(stats)
 	power_label.text = "ATK: %d   DEF: %d" % [total.x, total.y]
 
+	update_preview_camera()
 	gear.apply(model, equipment)                # sa frame ng bag
 	gear.apply($"../Player/Look", equipment)    # sa character sa laro
 
@@ -381,6 +391,8 @@ func slot_for(type):
 		choices = ["Left"]
 	elif type == "Earring":
 		choices = ["Earring R1", "Earring L1", "Earring R2", "Earring L2", "Earring R3", "Earring L3"]
+	elif type == "Tattoo":
+		choices = ["Tattoo R1", "Tattoo L1", "Tattoo R2", "Tattoo L2"]
 	elif type == "Ring":
 		choices = range(1, 11).map(func(i): return "Ring %d" % i)
 	for slot in choices:

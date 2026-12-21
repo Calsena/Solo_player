@@ -30,6 +30,12 @@ static func apply(model, equipment):
 	if equipment["Belt"] != "":
 		add_box(model, Vector3(0.66, 0.11, 0.42), Vector3(0, 0.85, 0), color_of(equipment["Belt"]))
 		add_box(model, Vector3(0.14, 0.13, 0.03), Vector3(0, 0.85, 0.22), Color("f2c94c"))  # buckle
+	# Dalawang tattoo bawat braso: taas at baba
+	for side in [["R", "ArmR", -1], ["L", "ArmL", 1]]:
+		for i in 2:
+			var tattoo = equipment["Tattoo %s%d" % [side[0], i + 1]]
+			if tattoo != "":
+				add_tattoo(model.get_node(side[1]), tattoo, -0.15 - i * 0.22, side[2])
 	if equipment["Gloves"] != "":
 		for arm in ["ArmR", "ArmL"]:
 			add_box(model.get_node(arm), Vector3(0.22, 0.2, 0.24), Vector3(0, -0.57, 0), color_of(equipment["Gloves"]))
@@ -48,6 +54,7 @@ static func apply(model, equipment):
 		add_wings(model, color_of(equipment["Wings"]))
 	if equipment["Elemental"] != "":
 		add_elemental(model, equipment["Elemental"])
+		add_element_effect(model, equipment["Elemental"])
 	if equipment["Guardian"] != "":
 		add_guardian(model, color_of(equipment["Guardian"]))
 	if equipment["Aura"] != "":
@@ -59,6 +66,23 @@ static func apply(model, equipment):
 
 	hold(model.get_node("ArmR"), equipment["Right"], -0.02)
 	hold(model.get_node("ArmL"), equipment["Left"], 0.02)
+
+# Disenyo sa harap at sa labas ng braso; iba ang hugis bawat tattoo
+static func add_tattoo(arm, item, y, side):
+	var shapes = {
+		"Dragon Tattoo": ["##.", ".##", "##.", ".##"],
+		"Wolf Tattoo": ["#.#", "###", "###", ".#."],
+		"Phoenix Tattoo": ["#.#", "###", ".#.", "#.#"],
+		"Serpent Tattoo": [".##", "#..", "..#", "##."],
+	}
+	var color = color_of(item)
+	for row in 4:
+		for col in 3:
+			if shapes[item][row][col] != "#":
+				continue
+			var down = y + (1.5 - row) * 0.04
+			add_box(arm, Vector3(0.042, 0.04, 0.008), Vector3((col - 1) * 0.042, down, 0.103), color)
+			add_box(arm, Vector3(0.008, 0.04, 0.042), Vector3(side * 0.093, down, (1 - col) * side * 0.042), color)
 
 static func hold(arm, item, x):
 	if item == "":
@@ -131,9 +155,64 @@ static func add_elemental(model, item):
 				var width = 0.3 - i * 0.09
 				add_box(body, Vector3(width, 0.03, width), Vector3(0, -0.14 - i * 0.07, 0), light, true)
 
+# Effect ng elemental sa mismong character
+static func add_element_effect(model, item):
+	var color = color_of(item)
+	match item:
+		"Fire Elemental":  # nag-aapoy ang dalawang kamay
+			for arm in ["ArmR", "ArmL"]:
+				var flame = add_particles(model.get_node(arm), color, 0.11, 28, 0.55)
+				flame.position.y = -0.62
+				flame.emission_sphere_radius = 0.13
+				flame.initial_velocity_min = 0.3
+				flame.initial_velocity_max = 0.8
+		"Water Elemental":  # mga bula na umaakyat sa paligid
+			var bubbles = add_particles(model, color.lightened(0.2), 0.08, 24, 1.8)
+			bubbles.position.y = 0.8
+			bubbles.emission_sphere_radius = 0.7
+			bubbles.initial_velocity_min = 0.2
+			bubbles.initial_velocity_max = 0.5
+		"Earth Elemental":  # mga batong umiikot sa may paa
+			var rocks = add_animated(model, "rocks")
+			for i in 7:
+				var angle = TAU * i / 7
+				var at = Vector3(cos(angle) * 0.75, 0.2 + (i % 3) * 0.14, sin(angle) * 0.75)
+				add_box(rocks, Vector3.ONE * (0.11 + (i % 2) * 0.06), at, color.darkened((i % 3) * 0.15))
+		"Wind Elemental":  # mga hanging paikot sa katawan
+			var wind = add_animated(model, "wind")
+			for i in 3:
+				var torus = TorusMesh.new()
+				torus.inner_radius = 0.6 - i * 0.04
+				torus.outer_radius = 0.63 - i * 0.04
+				torus.material = glow(Color(color, 0.6))
+				var ring = MeshInstance3D.new()
+				ring.mesh = torus
+				ring.position.y = 0.45 + i * 0.55
+				ring.rotation = Vector3(0.25 if i % 2 == 0 else -0.25, 0, 0.12)
+				wind.add_child(ring)
+
+static func add_particles(parent, color, size, amount, lifetime):
+	var mesh = BoxMesh.new()
+	mesh.size = Vector3.ONE * size
+	mesh.material = glow(color)
+	var particles = CPUParticles3D.new()
+	particles.mesh = mesh
+	particles.amount = amount
+	particles.lifetime = lifetime
+	particles.preprocess = lifetime
+	particles.local_coords = true
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	particles.direction = Vector3.UP
+	particles.spread = 10.0
+	particles.gravity = Vector3.ZERO
+	particles.add_to_group("gear")
+	parent.add_child(particles)
+	return particles
+
 # Malaking anghel na laging nasa likod; kasamang umiikot ng character
 static func add_guardian(model, color):
 	var angel = add_animated(model, "guardian")
+	angel.scale = Vector3.ONE * 1.45
 	var body = Color(color, 0.45)  # medyo naaaninag para hindi matakpan ang laro
 	var wing = Color(1, 1, 1, 0.45)
 	var gold = Color("f2c94c")
