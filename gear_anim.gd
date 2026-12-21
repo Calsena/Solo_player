@@ -27,7 +27,7 @@ func _process(_delta):
 			note.position = Vector3(cos(angle) * 0.75, 0.2 + rise * 2.0, sin(angle) * 0.75)
 			i += 1
 	elif kind == "title":
-		position.y = 2.68 - get_parent().position.y  # hindi bumababa, gaya ng pangalan
+		position.y = get_meta("height") - get_parent().position.y  # hindi bumababa, gaya ng pangalan
 	elif kind == "aura":
 		# Nananatili sa lupa kahit nakaupo ang character
 		position.y = 0.05 - get_parent().position.y

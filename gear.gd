@@ -97,8 +97,10 @@ static func add_title(model, item):
 	label.text = "< %s >" % item
 	label.modulate = color_of(item)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.font_size = 48
-	label.outline_size = 14
+	var in_game = not (model.get_parent() is SubViewport)  # maliit sa mga window para hindi maputol
+	label.font_size = 88 if in_game else 48
+	label.outline_size = 22 if in_game else 14
+	holder.set_meta("height", 2.86 if in_game else 2.68)
 	holder.add_child(label)
 
 # Upo o tayo ng kopya ng character sa mga window (kapareho ng look.gd)
