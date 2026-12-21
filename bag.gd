@@ -19,7 +19,7 @@ var equipment = {
 	"Head": "", "Armor": "", "Cape": "", "Shoes": "",
 	"Right": "", "Left": "", "Necklace": "",
 	"Wings": "", "Aura": "", "Elemental": "",
-	"Mask": "", "Gloves": "", "Belt": "", "Guardian": "", "Vow": "",
+	"Mask": "", "Gloves": "", "Belt": "", "Guardian": "", "Vow": "", "Music": "",
 	"Tattoo R1": "", "Tattoo R2": "", "Tattoo L1": "", "Tattoo L2": "",
 	"Earring R1": "", "Earring R2": "", "Earring R3": "",
 	"Earring L1": "", "Earring L2": "", "Earring L3": "",
@@ -96,7 +96,7 @@ func make_body():
 	add_slots(top, VBoxContainer.new(), ["Head", "Armor", "Cape", "Shoes", "Wings"])
 	top.add_child(make_preview())
 	add_slots(top, VBoxContainer.new(), ["Right", "Left", "Necklace", "Aura", "Elemental"])
-	add_slots(top, VBoxContainer.new(), ["Guardian", "Tattoo L1", "Tattoo L2", "Vow"])
+	add_slots(top, VBoxContainer.new(), ["Guardian", "Tattoo L1", "Tattoo L2", "Vow", "Music"])
 
 	add_title(left, "Earrings (kanan | kaliwa)")
 	var ears = HBoxContainer.new()
@@ -296,6 +296,12 @@ func make_item_icon(item):
 			image.fill_rect(Rect2i(9, 10, 6, 12), color)
 			for x in [2, 17]:
 				image.fill_rect(Rect2i(x, 7, 5, 11), color.darkened(0.15))
+		"Music":
+			image.fill_rect(Rect2i(9, 4, 2, 14), color)
+			image.fill_rect(Rect2i(18, 3, 2, 13), color)
+			image.fill_rect(Rect2i(9, 3, 11, 3), color)
+			image.fill_rect(Rect2i(5, 16, 6, 5), color)
+			image.fill_rect(Rect2i(14, 14, 6, 5), color)
 		"Vow":
 			image.fill_rect(Rect2i(5, 9, 14, 13), color)
 			image.fill_rect(Rect2i(8, 12, 8, 7), Color(0, 0, 0, 0))

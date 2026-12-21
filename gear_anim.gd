@@ -22,8 +22,6 @@ func _process(_delta):
 		position.y = 0.05 - get_parent().position.y
 		var i = 0
 		for note in get_children():
-			if note.name == "Floor":
-				continue
 			var rise = fmod(time * 0.35 + i / 6.0, 1.0)
 			var angle = TAU * i / 6.0 + time
 			note.position = Vector3(cos(angle) * 0.75, 0.2 + rise * 2.0, sin(angle) * 0.75)

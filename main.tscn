@@ -58,5 +58,5 @@ script = ExtResource("9_kek77")
 [node name="SkillBook" type="CanvasLayer" parent="." unique_id=1590298558]
 script = ExtResource("10_4c57u")
 
-[node name="Music" type="CanvasLayer" parent="."]
+[node name="Music" type="Node" parent="."]
 script = ExtResource("11_music")

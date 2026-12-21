@@ -57,9 +57,9 @@ static func apply(model, equipment):
 		add_element_effect(model, equipment["Elemental"])
 	if equipment["Guardian"] != "":
 		add_guardian(model, color_of(equipment["Guardian"]))
-	if equipment["Aura"] == "Music Aura":
-		add_music_aura(model, color_of(equipment["Aura"]))
-	elif equipment["Aura"] != "":
+	if equipment["Music"] != "":
+		add_music_aura(model, color_of(equipment["Music"]))
+	if equipment["Aura"] != "":
 		add_aura(model, color_of(equipment["Aura"]))
 	if equipment["Vow"] != "":
 		add_vow(model, color_of(equipment["Vow"]))
@@ -283,7 +283,7 @@ static func add_aura(model, color):
 	sparks.initial_velocity_max = 1.6
 	aura.add_child(sparks)
 
-# Bilog sa paa at mga nota na umaakyat paikot
+# Mga nota na umaakyat paikot (hiwalay sa aura)
 static func add_music_aura(model, color):
 	var notes = add_animated(model, "notes")
 	for i in 6:
@@ -293,17 +293,6 @@ static func add_music_aura(model, color):
 		add_box(note, Vector3(0.11, 0.08, 0.05), Vector3.ZERO, tint, true)  # ulo
 		add_box(note, Vector3(0.025, 0.24, 0.05), Vector3(0.043, 0.13, 0), tint, true)  # tangkay
 		add_box(note, Vector3(0.1, 0.05, 0.05), Vector3(0.09, 0.23, 0), tint, true)  # buntot
-	add_floor_ring(notes, color)
-
-static func add_floor_ring(parent, color):
-	var torus = TorusMesh.new()
-	torus.inner_radius = 0.55
-	torus.outer_radius = 0.66
-	torus.material = glow(color)
-	var ring = MeshInstance3D.new()
-	ring.mesh = torus
-	ring.name = "Floor"
-	parent.add_child(ring)
 
 # Marriage Vow: isang singsing na umiikot sa buong character, taas-baba
 static func add_vow(model, color):

@@ -14,7 +14,7 @@ const DATA = {
 	"Mana Earring": {"type": "Earring", "INT": 2, "color": "4fa3ff"},
 	"Fire Aura": {"type": "Aura", "STR": 3, "color": "ff7a2a"},
 	"Holy Aura": {"type": "Aura", "VIT": 3, "color": "ffe27a"},
-	"Music Aura": {"type": "Aura", "INT": 3, "color": "c77dff"},
+	"Music Aura": {"type": "Music", "INT": 3, "color": "c77dff"},
 	"Angel Wings": {"type": "Wings", "def": 3, "color": "f4f6ff"},
 	"Demon Wings": {"type": "Wings", "STR": 3, "color": "5a2a6e"},
 	"Fire Elemental": {"type": "Elemental", "STR": 2, "color": "ff5a36"},

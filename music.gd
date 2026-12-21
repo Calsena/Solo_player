@@ -1,30 +1,21 @@
-extends CanvasLayer
+extends Node
 
-# Background music: M o button para i-on/off
-# Maglagay ng bgm.ogg o bgm.mp3 sa project folder para sariling kanta ang tumugtog
+# Paboritong kanta ng character: tumutugtog lang habang suot ang Music Aura
+# Maglagay ng favorite.ogg o favorite.mp3 sa project folder para sariling kanta
 const RATE = 22050
 const BEAT = 0.5  # segundo bawat beat
 
-@onready var hud = $"../HUB"
+@onready var bag = $"../Bag"
 
 var player = AudioStreamPlayer.new()
-var button = Button.new()
 
 func _ready():
 	player.stream = load_song()
 	player.volume_db = -8.0
 	add_child(player)
-	player.play()
-
-	button.text = "M"
-	button.tooltip_text = "Music on/off"
-	button.custom_minimum_size = Vector2(60, 34)
-	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(toggle)
-	add_child(button)
 
 func load_song():
-	for path in ["res://bgm.ogg", "res://bgm.mp3"]:
+	for path in ["res://favorite.ogg", "res://favorite.mp3"]:
 		if ResourceLoader.exists(path):
 			var song = load(path)
 			song.loop = true
@@ -64,14 +55,10 @@ func add_note(data, start, length, note, volume):
 		var at = (first + i) * 2
 		data.encode_s16(at, clampi(data.decode_s16(at) + int(value * 32767), -32768, 32767))
 
-func toggle():
-	player.stream_paused = not player.stream_paused
-	button.modulate.a = 0.5 if player.stream_paused else 1.0
-
 func _process(_delta):
-	button.position = hud.status.position + Vector2(128, -38)
-
-func _unhandled_input(event):
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_M:
-			toggle()
+	var worn = bag.equipment["Music"] != ""
+	if worn != player.playing:
+		if worn:
+			player.play()
+		else:
+			player.stop()
