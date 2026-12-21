@@ -7,14 +7,18 @@ extends CanvasLayer
 var items = {
 	"Red Potion": 5, "Knife": 1, "Sword": 2, "Iron Shield": 1, "Iron Helm": 1,
 	"Cotton Shirt": 1, "Leather Vest": 1, "Traveler Cape": 1, "Boots": 1,
-	"Life Necklace": 1, "Mana Earring": 3,
+	"Life Necklace": 1, "Mana Earring": 6,
+	"Fire Aura": 1, "Holy Aura": 1, "Angel Wings": 1, "Demon Wings": 1,
+	"Fire Spirit": 1, "Water Spirit": 1,
 	"Ring of Power": 4, "Ring of Life": 3, "Ring of Mana": 3,
 }
 # Right at Left ang kamay: dual weapon, o weapon + shield
 var equipment = {
 	"Head": "", "Armor": "", "Cape": "", "Shoes": "",
 	"Right": "", "Left": "", "Necklace": "",
-	"Earring 1": "", "Earring 2": "", "Earring 3": "",
+	"Wings": "", "Aura": "", "Spirit": "",
+	"Earring R1": "", "Earring R2": "", "Earring R3": "",
+	"Earring L1": "", "Earring L2": "", "Earring L3": "",
 	"Ring 1": "", "Ring 2": "", "Ring 3": "", "Ring 4": "", "Ring 5": "",
 	"Ring 6": "", "Ring 7": "", "Ring 8": "", "Ring 9": "", "Ring 10": "",
 }
@@ -84,12 +88,19 @@ func make_body():
 	# Mga suot sa magkabilang gilid ng character frame
 	var top = HBoxContainer.new()
 	left.add_child(top)
-	add_slots(top, VBoxContainer.new(), ["Head", "Armor", "Cape", "Shoes"])
+	add_slots(top, VBoxContainer.new(), ["Head", "Armor", "Cape", "Shoes", "Wings"])
 	top.add_child(make_preview())
-	add_slots(top, VBoxContainer.new(), ["Right", "Left", "Necklace"])
+	add_slots(top, VBoxContainer.new(), ["Right", "Left", "Necklace", "Aura", "Spirit"])
 
-	add_title(left, "Earrings")
-	add_slots(left, HBoxContainer.new(), ["Earring 1", "Earring 2", "Earring 3"])
+	add_title(left, "Earrings (kanan | kaliwa)")
+	var ears = HBoxContainer.new()
+	ears.alignment = BoxContainer.ALIGNMENT_CENTER
+	ears.add_theme_constant_override("separation", 10)
+	left.add_child(ears)
+	for side in ["R", "L"]:
+		var box = HBoxContainer.new()
+		box.add_theme_constant_override("separation", 2)
+		add_slots(ears, box, range(1, 4).map(func(i): return "Earring %s%d" % [side, i]))
 	add_title(left, "Rings")
 	var rings = GridContainer.new()
 	rings.columns = 5
@@ -136,7 +147,7 @@ func add_slots(parent, box, slots):
 		if slot.begins_with("Ring"):
 			hint.text = slot.trim_prefix("Ring ")
 		elif slot.begins_with("Earring"):
-			hint.text = "Ear"
+			hint.text = slot.trim_prefix("Earring ")
 		hint.set_anchors_preset(Control.PRESET_FULL_RECT)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -164,7 +175,7 @@ func make_preview():
 
 	model = $"../Player/Look".duplicate(0)  # kopya na walang script
 	model.position = Vector3.ZERO
-	model.rotation = Vector3(0, 0.5, 0)  # bahagyang nakatagilid para kita ang hawak
+	model.rotation = Vector3(0, 0.15, 0)  # bahagyang nakatagilid para kita ang hawak
 	view.add_child(model)
 	return holder
 
@@ -179,7 +190,7 @@ func turn_preview(event, holder):
 
 func update_preview_camera():
 	var center = Vector3(0, 1.15, 0)
-	var away = Vector3(0, sin(view_pitch), cos(view_pitch)) * 3.2
+	var away = Vector3(0, sin(view_pitch), cos(view_pitch)) * 4.2
 	preview_camera.position = center + away.rotated(Vector3.UP, view_yaw)
 	preview_camera.basis = Basis.from_euler(Vector3(-view_pitch, view_yaw, 0))
 
@@ -249,6 +260,20 @@ func make_item_icon(item):
 		"Earring":
 			image.fill_rect(Rect2i(10, 3, 4, 8), gold)
 			image.fill_rect(Rect2i(8, 11, 8, 9), color)
+		"Aura":
+			image.fill_rect(Rect2i(3, 18, 18, 3), color)
+			for x in [5, 11, 17]:
+				image.fill_rect(Rect2i(x, 4 if x == 11 else 9, 2, 12 if x == 11 else 7), color)
+		"Wings":
+			for i in 3:
+				var width = 10 - i * 2
+				image.fill_rect(Rect2i(11 - width, 6 + i * 4, width, 3), color)
+				image.fill_rect(Rect2i(13, 6 + i * 4, width, 3), color)
+		"Spirit":
+			image.fill_rect(Rect2i(7, 8, 10, 11), color)
+			image.fill_rect(Rect2i(10, 3, 4, 4), color.lightened(0.4))
+			image.fill_rect(Rect2i(9, 12, 2, 3), Color.BLACK)
+			image.fill_rect(Rect2i(13, 12, 2, 3), Color.BLACK)
 		"Ring":
 			image.fill_rect(Rect2i(6, 9, 12, 12), gold)
 			image.fill_rect(Rect2i(9, 12, 6, 6), Color(0, 0, 0, 0))
@@ -333,7 +358,7 @@ func slot_for(type):
 	elif type == "Shield":
 		choices = ["Left"]
 	elif type == "Earring":
-		choices = ["Earring 1", "Earring 2", "Earring 3"]
+		choices = ["Earring R1", "Earring L1", "Earring R2", "Earring L2", "Earring R3", "Earring L3"]
 	elif type == "Ring":
 		choices = range(1, 11).map(func(i): return "Ring %d" % i)
 	for slot in choices:

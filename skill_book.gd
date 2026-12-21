@@ -2,6 +2,7 @@ extends CanvasLayer
 
 @onready var hud = $"../HUB"
 
+var window = preload("res://ui_window.gd")
 var book = PanelContainer.new()
 var open_button = Button.new()
 
@@ -16,12 +17,8 @@ func _ready():
 	book.visible = false
 	add_child(book)
 
-	var list = VBoxContainer.new()
-	list.custom_minimum_size = Vector2(240, 300)
-	book.add_child(list)
-	var title = Label.new()
-	title.text = "Skill Book"
-	list.add_child(title)
+	var list = window.build(book, "Skill Book", 240, toggle_book)
+	list.custom_minimum_size.y = 260
 	var empty = Label.new()
 	empty.text = "Wala pang skills."
 	list.add_child(empty)

@@ -152,7 +152,7 @@ func turn_preview(event, holder):
 		holder.accept_event()  # hindi gagalaw ang camera ng laro
 
 func update_preview_camera():
-	var away = Vector3(0, sin(view_pitch), cos(view_pitch)) * 3.2
+	var away = Vector3(0, sin(view_pitch), cos(view_pitch)) * 4.2
 	preview_camera.position = Vector3(0, 1.1, 0) + away.rotated(Vector3.UP, view_yaw)
 	preview_camera.basis = Basis.from_euler(Vector3(-view_pitch, view_yaw, 0))
 
