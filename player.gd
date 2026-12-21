@@ -36,6 +36,15 @@ func _ready():
 	marker.visible = false
 	add_child(marker)
 
+	# Pangalan sa ulo
+	var tag = Label3D.new()
+	tag.text = "Novice"
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.position.y = 2.4
+	tag.font_size = 64
+	tag.outline_size = 16
+	add_child(tag)
+
 func add_part(mesh, color, height):
 	var part = MeshInstance3D.new()
 	mesh.material = color
