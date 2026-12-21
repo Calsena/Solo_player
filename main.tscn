@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://bae1cob0kmx3k" path="res://hub.gd" id="5_lquwl"]
 [ext_resource type="Script" uid="uid://cq4f26f1qv2py" path="res://bag.gd" id="7_272bh"]
 [ext_resource type="Script" uid="uid://djsfw8kyjxe00" path="res://skills.gd" id="9_kek77"]
+[ext_resource type="Script" uid="uid://djq5y5k1n65ff" path="res://skill_book.gd" id="10_4c57u"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_yy6nu"]
 size = Vector2(500, 500)
@@ -52,3 +53,6 @@ script = ExtResource("7_272bh")
 
 [node name="Skills" type="CanvasLayer" parent="." unique_id=1207503821]
 script = ExtResource("9_kek77")
+
+[node name="SkillBook" type="CanvasLayer" parent="." unique_id=1590298558]
+script = ExtResource("10_4c57u")
