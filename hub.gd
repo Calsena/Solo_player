@@ -199,7 +199,7 @@ func refresh():
 		power_label.text = "ATK: %d   DEF: %d" % [power.x, power.y]
 		update_preview_camera()
 		for model in models:
-			gear.apply(model, bag.equipment)
+			gear.apply(model, bag.shown_equipment())
 
 func set_bar(label, bar, title, value, maximum):
 	label.text = "%s %d / %d" % [title, value, maximum]

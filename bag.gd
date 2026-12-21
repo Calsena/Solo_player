@@ -28,6 +28,7 @@ var equipment = {
 	"Ring 6": "", "Ring 7": "", "Ring 8": "", "Ring 9": "", "Ring 10": "",
 }
 const ITEMS = preload("res://items.gd")
+var summoned = {}  # mga tattoo slot na naka-summon (wala muna sa braso)
 
 var window = preload("res://ui_window.gd")
 var panel = PanelContainer.new()
@@ -367,8 +368,15 @@ func refresh():
 	power_label.text = "ATK: %d   DEF: %d" % [total.x, total.y]
 
 	update_preview_camera()
-	gear.apply(model, equipment)                # sa frame ng bag
-	gear.apply($"../Player/Look", equipment)    # sa character sa laro
+	gear.apply(model, shown_equipment())        # sa frame ng bag
+	gear.apply($"../Player/Look", shown_equipment())  # sa character sa laro
+
+# Itsura ng suot: tago ang tattoo na naka-summon
+func shown_equipment():
+	var shown = equipment.duplicate()
+	for slot in summoned:
+		shown[slot] = ""
+	return shown
 
 # ATK at DEF; kalahati lang ang ATK ng weapon sa kaliwang kamay
 func power(from):
