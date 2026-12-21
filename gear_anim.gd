@@ -15,6 +15,19 @@ func _process(_delta):
 	elif kind == "rocks" or kind == "wind":
 		position.y = -get_parent().position.y
 		rotation.y = time * (1.2 if kind == "rocks" else 5.0)
+	elif kind == "vow":
+		position.y = 1.15 + sin(time * 1.6) * 0.85 - get_parent().position.y
+		rotation = Vector3(0.22, time * 2.5, 0)
+	elif kind == "notes":
+		position.y = 0.05 - get_parent().position.y
+		var i = 0
+		for note in get_children():
+			if note.name == "Floor":
+				continue
+			var rise = fmod(time * 0.35 + i / 6.0, 1.0)
+			var angle = TAU * i / 6.0 + time
+			note.position = Vector3(cos(angle) * 0.75, 0.2 + rise * 2.0, sin(angle) * 0.75)
+			i += 1
 	elif kind == "aura":
 		# Nananatili sa lupa kahit nakaupo ang character
 		position.y = 0.05 - get_parent().position.y

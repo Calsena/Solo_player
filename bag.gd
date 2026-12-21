@@ -8,7 +8,7 @@ var items = {
 	"Red Potion": 5, "Knife": 1, "Sword": 2, "Iron Shield": 1, "Iron Helm": 1,
 	"Cotton Shirt": 1, "Leather Vest": 1, "Traveler Cape": 1, "Boots": 1,
 	"Life Necklace": 1, "Mana Earring": 6,
-	"Fire Aura": 1, "Holy Aura": 1, "Angel Wings": 1, "Demon Wings": 1,
+	"Fire Aura": 1, "Holy Aura": 1, "Music Aura": 1, "Marriage Vow": 1, "Angel Wings": 1, "Demon Wings": 1,
 	"Fire Elemental": 1, "Water Elemental": 1, "Earth Elemental": 1, "Wind Elemental": 1,
 	"Guardian Angel": 1, "Leather Gloves": 1, "Face Mask": 1, "Leather Belt": 1,
 	"Dragon Tattoo": 1, "Wolf Tattoo": 1, "Phoenix Tattoo": 1, "Serpent Tattoo": 1,
@@ -19,7 +19,7 @@ var equipment = {
 	"Head": "", "Armor": "", "Cape": "", "Shoes": "",
 	"Right": "", "Left": "", "Necklace": "",
 	"Wings": "", "Aura": "", "Elemental": "",
-	"Mask": "", "Gloves": "", "Belt": "", "Guardian": "",
+	"Mask": "", "Gloves": "", "Belt": "", "Guardian": "", "Vow": "",
 	"Tattoo R1": "", "Tattoo R2": "", "Tattoo L1": "", "Tattoo L2": "",
 	"Earring R1": "", "Earring R2": "", "Earring R3": "",
 	"Earring L1": "", "Earring L2": "", "Earring L3": "",
@@ -96,7 +96,7 @@ func make_body():
 	add_slots(top, VBoxContainer.new(), ["Head", "Armor", "Cape", "Shoes", "Wings"])
 	top.add_child(make_preview())
 	add_slots(top, VBoxContainer.new(), ["Right", "Left", "Necklace", "Aura", "Elemental"])
-	add_slots(top, VBoxContainer.new(), ["Guardian", "Tattoo L1", "Tattoo L2"])
+	add_slots(top, VBoxContainer.new(), ["Guardian", "Tattoo L1", "Tattoo L2", "Vow"])
 
 	add_title(left, "Earrings (kanan | kaliwa)")
 	var ears = HBoxContainer.new()
@@ -296,6 +296,10 @@ func make_item_icon(item):
 			image.fill_rect(Rect2i(9, 10, 6, 12), color)
 			for x in [2, 17]:
 				image.fill_rect(Rect2i(x, 7, 5, 11), color.darkened(0.15))
+		"Vow":
+			image.fill_rect(Rect2i(5, 9, 14, 13), color)
+			image.fill_rect(Rect2i(8, 12, 8, 7), Color(0, 0, 0, 0))
+			image.fill_rect(Rect2i(9, 4, 6, 5), Color("ffffff"))  # diyamante
 		"Tattoo":
 			image.fill_rect(Rect2i(7, 2, 10, 20), Color("f1c27d"))  # braso
 			for i in 4:
