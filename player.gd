@@ -1,5 +1,7 @@
 extends Node3D
 
+const MAP_SIZE = 5000.0  # kapareho ng laki ng Ground sa main.tscn
+
 var target = Vector3.ZERO
 var speed = 5.0
 var marker = Node3D.new()
@@ -59,10 +61,16 @@ func _unhandled_input(event):
 		var dir = camera.project_ray_normal(event.position)
 		var hit = Plane(Vector3.UP, 0).intersects_ray(from, dir)
 		if hit != null:
-			target = hit
-			marker.position = hit
-			marker.visible = true
-			time = 0.0
+			move_to(hit)
+
+# Ginagamit ng right click sa lupa at sa world map
+func move_to(point):
+	$Rest.set_sitting(false)
+	var edge = Vector3(MAP_SIZE / 2, 0, MAP_SIZE / 2)
+	target = point.clamp(-edge, edge)  # hindi lalampas sa mapa
+	marker.position = target
+	marker.visible = true
+	time = 0.0
 
 func _process(delta):
 	position = position.move_toward(target, speed * delta)

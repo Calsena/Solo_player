@@ -169,6 +169,9 @@ func _process(_delta):
 
 # Left click sa character frame: buksan o isara ang stats window
 func _input(event):
+	var focus = get_node_or_null("../Focus")
+	if focus != null and focus.is_open():
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if status.get_global_rect().has_point(event.position):
 			toggle_stats()

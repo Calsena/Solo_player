@@ -1,9 +1,10 @@
 extends Node
 
 # Tattoo summoning: ritual circle sa paa, black hole sa taas, at doon lalabas ang summon
-# Sariling mga button (hindi skill slot) o F1-F4: tawagin o pabalikin ang spirit
+# Sariling mga button (hindi skill slot), Alt+1-4 o F1-F4: tawagin o pabalikin ang spirit
 const GEAR = preload("res://gear.gd")
-const SLOTS = ["Tattoo R1", "Tattoo R2", "Tattoo L1", "Tattoo L2"]  # F1 hanggang F4
+const PANEL = preload("res://summon_panel.gd")
+const SLOTS = ["Tattoo R1", "Tattoo R2", "Tattoo L1", "Tattoo L2"]  # Alt+1 hanggang Alt+4 (o F1-F4)
 const COST = 5  # SP
 const DURATION = 3.0  # segundo ng ritual
 const PORTAL_HEIGHT = 4.4
@@ -23,25 +24,35 @@ var ritual = {}  # walang laman kapag walang ritual
 var time = 0.0
 var cooldowns = {}  # slot -> natitirang segundo
 var buttons = []
-var bar = HBoxContainer.new()
+var bar = VBoxContainer.new()
+var frames = PANEL.new()
 
 func _ready():
-	# Hiwalay sa action bar, katabi ng I at K
+	# Hiwalay sa action bar, nasa kaliwa ng character frame
 	var layer = CanvasLayer.new()
+	layer.layer = 0  # nasa ilalim ng mga window (Bag, Stats, World Map)
 	add_child(layer)
 	layer.add_child(bar)
+	layer.add_child(frames)
 	for i in SLOTS.size():
 		var button = Button.new()
 		button.custom_minimum_size = Vector2(44, 34)
 		button.focus_mode = Control.FOCUS_NONE
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.pressed.connect(toggle.bind(SLOTS[i]))
+		var key = Label.new()  # hot key sa sulok
+		key.text = "A%d" % (i + 1)
+		key.position = Vector2(2, 0)
+		key.add_theme_font_size_override("font_size", 9)
+		button.add_child(key)
 		bar.add_child(button)
 		buttons.append(button)
 
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		var index = [KEY_F1, KEY_F2, KEY_F3, KEY_F4].find(event.keycode)
+		if event.alt_pressed:
+			index = [KEY_1, KEY_2, KEY_3, KEY_4].find(event.keycode)
 		if index >= 0:
 			toggle(SLOTS[index])
 
@@ -180,7 +191,10 @@ func update_ritual(delta):
 		var node = make_creature(ritual.item)
 		node.position = ritual.portal.position
 		node.scale = Vector3.ONE * 0.05
-		summons[ritual.slot] = {"node": node, "item": ritual.item, "age": 0.0}
+		for emitter in node.find_children("*", "CPUParticles3D", true, false):
+			emitter.restart()  # para hindi maiwan ang butil sa (0, 0, 0)
+		var full = PANEL.stats_of(ritual.item, stats.level).hp
+		summons[ritual.slot] = {"node": node, "item": ritual.item, "age": 0.0, "hp": full}
 		ritual.glow.visible = false
 		bag.summoned[ritual.slot] = true  # nawawala sa braso ang tattoo
 		stats.sp -= COST
@@ -194,6 +208,8 @@ func dismiss(slot):
 	if summon.has("leaving"):
 		return
 	summon.leaving = 0.0
+	stats.sp = min(stats.sp + COST, stats.max_sp())  # balik ang mana
+	stats.changed.emit()
 	for emitter in summon.node.find_children("*", "CPUParticles3D", true, false):
 		emitter.emitting = false
 	var color = GEAR.color_of(summon.item).lightened(0.45)
@@ -206,6 +222,7 @@ func dismiss(slot):
 	dust.initial_velocity_min = 0.4
 	dust.initial_velocity_max = 1.3
 	dust.scale_amount_min = 0.4
+	dust.restart()  # burahin ang butil na nabuo sa (0, 0, 0) bago naipuwesto
 	summon.dust = dust
 
 func fade_away(slot, delta):
@@ -349,21 +366,25 @@ func _process(delta):
 			cooldowns.erase(slot)
 	refresh_buttons()
 
-# Lumalabas lang ang button kapag may suot na tattoo sa slot
+# Nakapirmi ang apat na cell; naka-disable kapag walang tattoo sa slot
 func refresh_buttons():
-	bar.position = hud.status.position + Vector2(128, -38)
+	hud.status.offset_left = 58  # puwang para sa mga cell
+	bar.position = Vector2(10, hud.status.position.y - 38)
 	for i in SLOTS.size():
 		var slot = SLOTS[i]
 		var item = bag.equipment[slot]
 		var button = buttons[i]
-		button.visible = item != ""
-		if item == "":
-			continue
-		if button.get_meta("item", "") != item:
+		if item != button.get_meta("item", "-"):
 			button.set_meta("item", item)
-			button.icon = bag.make_item_icon(item)
-			button.tooltip_text = "Summon %s spirit (%d SP)\nF%d" % [item.replace(" Tattoo", ""), COST, i + 1]
+			button.icon = null if item == "" else bag.make_item_icon(item)
+			button.tooltip_text = "%s: wala" % slot if item == "" else "Summon %s spirit (%d SP)\nAlt+%d" % [item.replace(" Tattoo", ""), COST, i + 1]
 		var wait = cooldowns.get(slot, 0.0)
 		button.text = str(ceili(wait)) if wait > 0 else ""
-		button.disabled = wait > 0
+		button.disabled = item == "" or wait > 0
 		button.modulate = Color(1.4, 1.2, 0.6) if summons.has(slot) else Color.WHITE
+
+	# Mga frame ng summon sa kanan ng character frame
+	frames.position = hud.status.position + Vector2(hud.status.size.x + 6, 0)
+	for frame in frames.get_children():
+		frame.custom_minimum_size.y = hud.status.size.y
+	frames.refresh(summons, stats.level, bag.make_item_icon)
