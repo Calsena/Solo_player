@@ -1,7 +1,7 @@
 extends "res://dummy.gd"
 
 # Fire Slime: humahabol, umaatake, nagbibigay ng EXP, at muling lumilitaw
-const HOME = Vector3(-12, 0, -12)
+const HOME = Vector3(-32, 0, -8)
 const MAX_HP = 80
 const ATK = 10
 const CRIT = 15.0

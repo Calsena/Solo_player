@@ -21,7 +21,7 @@ const STRONG = {"water": "fire", "fire": "wind", "wind": "earth", "earth": "wate
 
 func _ready():
 	add_to_group("target")
-	position = Vector3(4, 0, -4)
+	position = Vector3(26, 0, 8)
 	var body = MeshInstance3D.new()
 	var mesh = CylinderMesh.new()
 	mesh.top_radius = 0.4
