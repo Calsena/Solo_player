@@ -15,6 +15,7 @@ var busy = false
 var here = ""  # kingdom ng portal na pinasukan
 var last_position = null
 var swirls = []
+var portals = []
 var screen = Control.new()  # sumasalo ng mouse habang may cinematic
 var bars = []
 var fade = ColorRect.new()
@@ -25,6 +26,7 @@ var old_distance = 14.0
 
 func _ready():
 	layer = 20
+	camera.far = 20000.0  # abot hanggang kabilang dulo ng kingdom
 	for title in KINGDOMS:
 		make_portal(KINGDOMS[title])
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -60,10 +62,14 @@ func add_mesh(parent, mesh, color, at = Vector3.ZERO):
 	return part
 
 func make_portal(spot):
-	var face = Node3D.new()  # nakatayo, nakaharap sa timog
-	face.position = spot + Vector3(0, HEIGHT, 0)
+	var stand = Node3D.new()  # paa ng portal; dito pinalalaki at iniikot
+	stand.position = spot
+	get_parent().add_child.call_deferred(stand)
+	portals.append(stand)
+	var face = Node3D.new()  # nakatayo
+	face.position.y = HEIGHT
 	face.rotation.x = PI / 2
-	get_parent().add_child.call_deferred(face)
+	stand.add_child(face)
 	var disc = CylinderMesh.new()
 	disc.top_radius = 2.4
 	disc.bottom_radius = 2.4
@@ -142,6 +148,13 @@ func castle_icon():
 func _process(delta):
 	for swirl in swirls:
 		swirl.rotate_y(delta * 1.5)
+	# Laging nakaharap sa camera, at lumalaki kapag malayo para tanaw pa rin
+	for stand in portals:
+		var away = camera.global_position - stand.position
+		var distance = Vector2(away.x, away.z).length()
+		if distance < camera.far:
+			stand.rotation.y = atan2(away.x, away.z)
+			stand.scale = Vector3.ONE * clampf(distance / 50.0, 1.0, 90.0)
 	if busy:
 		return
 	var at = player.position
