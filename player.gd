@@ -1,6 +1,6 @@
 extends Node3D
 
-const MAP_SIZE = 5000.0  # kapareho ng laki ng Ground sa main.tscn
+const MAP_SIZE = 1000000.0  # kapareho ng laki ng Earth sa main.tscn
 
 var target = Vector3.ZERO
 var speed = 5.0

@@ -15,17 +15,23 @@
 [ext_resource type="Script" path="res://world_map.gd" id="13_map"]
 [ext_resource type="Script" path="res://save.gd" id="14_save"]
 [ext_resource type="Script" path="res://focus.gd" id="15_focus"]
+[ext_resource type="Script" path="res://kingdom.gd" id="16_kingdom"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_yy6nu"]
-size = Vector2(5000, 5000)
+size = Vector2(1000000, 1000000)
+subdivide_width = 199
+subdivide_depth = 199
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_b7bww"]
 
 [node name="Main" type="Node3D" unique_id=408751368]
 script = ExtResource("1_ig7tw")
 
-[node name="Ground" type="MeshInstance3D" parent="." unique_id=31025587]
+[node name="Earth" type="MeshInstance3D" parent="." unique_id=31025587]
 mesh = SubResource("PlaneMesh_yy6nu")
+
+[node name="Kingdom1" type="Node3D" parent="."]
+script = ExtResource("16_kingdom")
 
 [node name="Player" type="Node3D" parent="." unique_id=881214086]
 script = ExtResource("2_0xm2m")
