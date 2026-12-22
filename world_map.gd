@@ -21,16 +21,16 @@ const WORLDS = {
 }
 # pangalan at puwesto sa mundo
 const KINGDOMS = {
-	"Solaria": Vector3.ZERO, "Valdoria": Vector3(-120000, 0, -120000), "Eldermere": Vector3(-60000, 0, -120000),
-	"Frostholm": Vector3(0, 0, -120000), "Ashenvale": Vector3(60000, 0, -120000), "Drakmoor": Vector3(120000, 0, -120000),
-	"Sunreach": Vector3(180000, 0, -120000), "Ironhold": Vector3(-120000, 0, -60000), "Mistral": Vector3(-60000, 0, -60000),
-	"Thornwick": Vector3(0, 0, -60000), "Ravencrest": Vector3(60000, 0, -60000), "Goldspire": Vector3(120000, 0, -60000),
-	"Oakhaven": Vector3(180000, 0, -60000), "Stormwatch": Vector3(-120000, 0, 0), "Emberfall": Vector3(-60000, 0, 0),
-	"Silverkeep": Vector3(60000, 0, 0), "Duskwood": Vector3(120000, 0, 0), "Highgarde": Vector3(180000, 0, 0),
-	"Seabright": Vector3(-120000, 0, 60000), "Wyrmrest": Vector3(-60000, 0, 60000), "Lunaris": Vector3(0, 0, 60000),
-	"Stonehelm": Vector3(60000, 0, 60000), "Verdania": Vector3(120000, 0, 60000), "Crimsonford": Vector3(180000, 0, 60000),
-	"Galehaven": Vector3(-120000, 0, 120000), "Obsidia": Vector3(-60000, 0, 120000), "Briarholt": Vector3(0, 0, 120000),
-	"Aurelia": Vector3(60000, 0, 120000), "Northwind": Vector3(120000, 0, 120000), "Celestine": Vector3(180000, 0, 120000),
+	"Solaria": Vector3.ZERO, "Valdoria": Vector3(-15000, 0, -57000), "Eldermere": Vector3(-82000, 0, 111000),
+	"Frostholm": Vector3(180000, 0, -85000), "Ashenvale": Vector3(-229000, 0, 22000), "Drakmoor": Vector3(47000, 0, -55000),
+	"Sunreach": Vector3(-148000, 0, 23000), "Ironhold": Vector3(-64000, 0, -81000), "Mistral": Vector3(141000, 0, 65000),
+	"Thornwick": Vector3(-21000, 0, 129000), "Ravencrest": Vector3(102000, 0, -85000), "Goldspire": Vector3(81000, 0, 26000),
+	"Oakhaven": Vector3(-52000, 0, 52000), "Stormwatch": Vector3(-170000, 0, -39000), "Emberfall": Vector3(-57000, 0, -14000),
+	"Silverkeep": Vector3(169000, 0, -15000), "Duskwood": Vector3(56000, 0, 101000), "Highgarde": Vector3(169000, 0, -140000),
+	"Seabright": Vector3(6000, 0, 65000), "Wyrmrest": Vector3(200000, 0, 39000), "Lunaris": Vector3(-113000, 0, -47000),
+	"Stonehelm": Vector3(104000, 0, -26000), "Verdania": Vector3(-158000, 0, 79000), "Crimsonford": Vector3(222000, 0, -124000),
+	"Galehaven": Vector3(-280000, 0, -9000), "Obsidia": Vector3(55000, 0, -116000), "Briarholt": Vector3(-217000, 0, 83000),
+	"Aurelia": Vector3(229000, 0, -57000), "Northwind": Vector3(112000, 0, -141000), "Celestine": Vector3(-280000, 0, 51000),
 }
 
 @onready var player = $"../Player"
@@ -254,13 +254,22 @@ func draw_earth(canvas):
 	if hovered != "":
 		canvas.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	for title in KINGDOMS:
+		var spot = to_map(KINGDOMS[title], BIG)
+		if zoom != 1.0:  # tuldok lang sa mini map
+			canvas.draw_circle(spot, 3.0, GOLD)
+			continue
+		if title != hovered and not inside(title):  # maliit na kastilyo lang
+			canvas.draw_set_transform(spot.round(), 0, Vector2.ONE * 0.75)
+			canvas.draw_rect(Rect2(-7, -3, 14, 9), GOLD)
+			for x in [-7, -2, 3]:
+				canvas.draw_rect(Rect2(x, -8, 4, 5), GOLD)
+			canvas.draw_set_transform(Vector2.ZERO)
+			continue
 		var area = territory(title)
 		canvas.draw_colored_polygon(area, Color(GOLD, 0.45 if title == hovered else 0.2))
 		area.append(area[0])
 		canvas.draw_polyline(area, Color.WHITE if title == hovered else GOLD, 2.0, true)
-		var spot = to_map(KINGDOMS[title], BIG)
-		if zoom == 1.0:  # walang kastilyo sa mini map para hindi siksikan
-			draw_castle(canvas, spot)
+		draw_castle(canvas, spot)
 	# Pangalan ng naka-hover o kinaroroonan lang, para hindi magpatong-patong
 	for title in KINGDOMS:
 		if title == hovered or inside(title):
