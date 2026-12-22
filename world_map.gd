@@ -19,7 +19,19 @@ const WORLDS = {
 	"Elementals": {"color": Color("4f86b8"), "label": Vector2(295, 300), "lands": [
 		[Vector2(297, 295), Vector2(72, 62), 40], [Vector2(362, 362), Vector2(18, 15), 13], [Vector2(226, 368), Vector2(15, 10), 17]]},
 }
-const KINGDOMS = {"Solaria": Vector3.ZERO}  # pangalan at puwesto sa mundo
+# pangalan at puwesto sa mundo
+const KINGDOMS = {
+	"Solaria": Vector3.ZERO, "Valdoria": Vector3(-120000, 0, -120000), "Eldermere": Vector3(-60000, 0, -120000),
+	"Frostholm": Vector3(0, 0, -120000), "Ashenvale": Vector3(60000, 0, -120000), "Drakmoor": Vector3(120000, 0, -120000),
+	"Sunreach": Vector3(180000, 0, -120000), "Ironhold": Vector3(-120000, 0, -60000), "Mistral": Vector3(-60000, 0, -60000),
+	"Thornwick": Vector3(0, 0, -60000), "Ravencrest": Vector3(60000, 0, -60000), "Goldspire": Vector3(120000, 0, -60000),
+	"Oakhaven": Vector3(180000, 0, -60000), "Stormwatch": Vector3(-120000, 0, 0), "Emberfall": Vector3(-60000, 0, 0),
+	"Silverkeep": Vector3(60000, 0, 0), "Duskwood": Vector3(120000, 0, 0), "Highgarde": Vector3(180000, 0, 0),
+	"Seabright": Vector3(-120000, 0, 60000), "Wyrmrest": Vector3(-60000, 0, 60000), "Lunaris": Vector3(0, 0, 60000),
+	"Stonehelm": Vector3(60000, 0, 60000), "Verdania": Vector3(120000, 0, 60000), "Crimsonford": Vector3(180000, 0, 60000),
+	"Galehaven": Vector3(-120000, 0, 120000), "Obsidia": Vector3(-60000, 0, 120000), "Briarholt": Vector3(0, 0, 120000),
+	"Aurelia": Vector3(60000, 0, 120000), "Northwind": Vector3(120000, 0, 120000), "Celestine": Vector3(180000, 0, 120000),
+}
 
 @onready var player = $"../Player"
 @onready var look = $"../Player/Look"
@@ -247,8 +259,12 @@ func draw_earth(canvas):
 		area.append(area[0])
 		canvas.draw_polyline(area, Color.WHITE if title == hovered else GOLD, 2.0, true)
 		var spot = to_map(KINGDOMS[title], BIG)
-		draw_castle(canvas, spot + Vector2(0, -12))
-		draw_name(canvas, spot + Vector2(0, 22), title, Color.WHITE)
+		if zoom == 1.0:  # walang kastilyo sa mini map para hindi siksikan
+			draw_castle(canvas, spot)
+	# Pangalan ng naka-hover o kinaroroonan lang, para hindi magpatong-patong
+	for title in KINGDOMS:
+		if title == hovered or inside(title):
+			draw_name(canvas, to_map(KINGDOMS[title], BIG) + Vector2(0, 22), title, Color.WHITE)
 
 	var at = to_map(player.position, BIG)
 	if player.marker.visible:
