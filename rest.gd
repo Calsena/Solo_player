@@ -36,6 +36,6 @@ func _process(delta):
 	timer += delta
 	if timer >= 2.0:
 		timer = 0.0
-		stats.hp = min(stats.hp + 10, stats.max_hp())
-		stats.sp = min(stats.sp + 3, stats.max_sp())
+		stats.hp = min(stats.hp + 10 + stats.derived()["HP REGEN"], stats.max_hp())
+		stats.sp = min(stats.sp + 3 + stats.derived()["SP REGEN"], stats.max_sp())
 		stats.changed.emit()

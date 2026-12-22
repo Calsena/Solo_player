@@ -335,7 +335,7 @@ func describe(item):
 		return item + "\n+30 HP"
 	var text = item
 	var data = ITEMS.DATA[item]
-	for key in ["atk", "def", "STR", "VIT", "INT"]:
+	for key in ["atk", "def", "STR", "VIT", "INT", "matk", "mdef", "ppen", "mpen", "aspd", "move", "steal"]:
 		if data.has(key):
 			text += "\n+%d %s" % [data[key], key.to_upper()]
 	return text
@@ -438,8 +438,12 @@ func update_bonus():
 	for item in equipment.values():
 		if item == "":
 			continue
-		for key in ["STR", "VIT", "INT"]:
-			total[key] = total.get(key, 0) + ITEMS.DATA[item].get(key, 0)
+		var data = ITEMS.DATA[item]
+		for key in data:
+			# ang atk ng weapon sa kaliwang kamay ay kalahati (tingnan ang power)
+			if key not in ["type", "color", "atk"]:
+				total[key] = total.get(key, 0) + data[key]
+	total["atk"] = power(stats).x - stats.total("STR")
 	stats.gear = total
 	stats.hp = min(stats.hp, stats.max_hp())
 	stats.sp = min(stats.sp, stats.max_sp())

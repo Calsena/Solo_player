@@ -3,7 +3,6 @@ extends Node3D
 const MAP_SIZE = 1000000.0  # kapareho ng laki ng Earth sa main.tscn
 
 var target = Vector3.ZERO
-var speed = 5.0
 var marker = Node3D.new()
 var arrow = Node3D.new()
 var circle = MeshInstance3D.new()
@@ -73,7 +72,7 @@ func move_to(point):
 	time = 0.0
 
 func _process(delta):
-	position = position.move_toward(target, speed * delta)
+	position = position.move_toward(target, $Stats.derived()["MOVE SPD"] * delta)
 
 	time += delta
 	arrow.position.y = 0.3 + sin(time * 5.0) * 0.25

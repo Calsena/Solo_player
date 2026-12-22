@@ -13,8 +13,8 @@ var status = PanelContainer.new()
 var panel = PanelContainer.new()
 var title_label = Label.new()
 var points_label = Label.new()
-var power_label = Label.new()
 var rows = {}
+var derived_labels = {}
 var gear = preload("res://gear.gd")
 var models = []  # mga kopya ng character sa portrait at stats window
 var preview_model  # kopya sa stats window
@@ -116,7 +116,27 @@ func make_character_frame():
 		row.add_child(button)
 		list.add_child(row)
 		rows[key] = [text, button]
-	list.add_child(power_label)
+	var reset = Button.new()
+	reset.text = "Reset stats"
+	reset.focus_mode = Control.FOCUS_NONE
+	reset.pressed.connect(stats.reset_points)
+	list.add_child(reset)
+
+	# Hiwalay na column para sa mga kinuwentang stat
+	var grid = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 0)
+	content.add_child(grid)
+	for key in stats.derived():
+		var title = Label.new()
+		title.text = key
+		var value = Label.new()
+		value.custom_minimum_size.x = 55
+		for label in [title, value]:
+			label.add_theme_font_size_override("font_size", 12)
+			grid.add_child(label)
+		derived_labels[key] = value
 
 # Kopya ng character na nakaharap sa iyo
 func make_preview():
@@ -195,11 +215,19 @@ func refresh():
 		rows[key][0].text = "%s: %d" % [key, stats.attributes[key]] + (" (+%d)" % extra if extra > 0 else "")
 		rows[key][1].disabled = stats.points == 0
 
-	# ATK at DEF kasama ang suot, at itsura ng character
+	var now = stats.derived()
+	for key in derived_labels:
+		var value = now[key]
+		var text = str(value)
+		if key in ["P.PEN", "M.PEN", "CRIT", "CRIT DMG", "CDR", "STEAL"]:
+			text = "%.1f%%" % value
+		elif key in ["ATK SPD", "MOVE SPD"]:
+			text = "%.2f" % value
+		derived_labels[key].text = text
+
+	# Itsura ng character
 	var bag = get_node_or_null("../Bag")
 	if bag != null:
-		var power = bag.power(stats)
-		power_label.text = "ATK: %d   DEF: %d" % [power.x, power.y]
 		update_preview_camera()
 		for model in models:
 			gear.apply(model, bag.shown_equipment())

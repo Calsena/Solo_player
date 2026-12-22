@@ -240,7 +240,7 @@ func fade_away(slot, delta):
 	get_tree().create_timer(summon.dust.lifetime).timeout.connect(summon.dust.queue_free)
 	summon.node.queue_free()
 	summons.erase(slot)
-	cooldowns[slot] = COOLDOWN
+	cooldowns[slot] = COOLDOWN * (1.0 - stats.derived()["CDR"] / 100.0)
 	bag.summoned.erase(slot)  # balik sa braso ang tattoo
 	stats.changed.emit()
 
