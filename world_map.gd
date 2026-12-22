@@ -21,16 +21,16 @@ const WORLDS = {
 }
 # pangalan at puwesto sa mundo
 const KINGDOMS = {
-	"Solaria": Vector3.ZERO, "Valdoria": Vector3(-15000, 0, -57000), "Eldermere": Vector3(-82000, 0, 111000),
-	"Frostholm": Vector3(180000, 0, -85000), "Ashenvale": Vector3(-229000, 0, 22000), "Drakmoor": Vector3(47000, 0, -55000),
-	"Sunreach": Vector3(-148000, 0, 23000), "Ironhold": Vector3(-64000, 0, -81000), "Mistral": Vector3(141000, 0, 65000),
-	"Thornwick": Vector3(-21000, 0, 129000), "Ravencrest": Vector3(102000, 0, -85000), "Goldspire": Vector3(81000, 0, 26000),
-	"Oakhaven": Vector3(-52000, 0, 52000), "Stormwatch": Vector3(-170000, 0, -39000), "Emberfall": Vector3(-57000, 0, -14000),
-	"Silverkeep": Vector3(169000, 0, -15000), "Duskwood": Vector3(56000, 0, 101000), "Highgarde": Vector3(169000, 0, -140000),
-	"Seabright": Vector3(6000, 0, 65000), "Wyrmrest": Vector3(200000, 0, 39000), "Lunaris": Vector3(-113000, 0, -47000),
-	"Stonehelm": Vector3(104000, 0, -26000), "Verdania": Vector3(-158000, 0, 79000), "Crimsonford": Vector3(222000, 0, -124000),
-	"Galehaven": Vector3(-280000, 0, -9000), "Obsidia": Vector3(55000, 0, -116000), "Briarholt": Vector3(-217000, 0, 83000),
-	"Aurelia": Vector3(229000, 0, -57000), "Northwind": Vector3(112000, 0, -141000), "Celestine": Vector3(-280000, 0, 51000),
+	"Solaria": Vector3.ZERO, "Valdoria": Vector3(-194000, 0, 8000), "Eldermere": Vector3(-115000, 0, 30000),
+	"Frostholm": Vector3(167000, 0, -17000), "Ashenvale": Vector3(45000, 0, 126000), "Drakmoor": Vector3(-22000, 0, 80000),
+	"Sunreach": Vector3(-100000, 0, 102000), "Ironhold": Vector3(192000, 0, -155000), "Mistral": Vector3(40000, 0, -81000),
+	"Thornwick": Vector3(-118000, 0, -76000), "Ravencrest": Vector3(141000, 0, -91000), "Goldspire": Vector3(-286000, 0, -7000),
+	"Oakhaven": Vector3(227000, 0, -54000), "Stormwatch": Vector3(140000, 0, 53000), "Emberfall": Vector3(-49000, 0, -51000),
+	"Silverkeep": Vector3(-178000, 0, 85000), "Duskwood": Vector3(81000, 0, -141000), "Highgarde": Vector3(84000, 0, 6000),
+	"Seabright": Vector3(404000, 0, -124000), "Wyrmrest": Vector3(369000, 0, -45000), "Lunaris": Vector3(460000, 0, -161000),
+	"Stonehelm": Vector3(451000, 0, -94000), "Verdania": Vector3(423000, 0, -24000), "Crimsonford": Vector3(347000, 0, -120000),
+	"Galehaven": Vector3(-372000, 0, -151000), "Obsidia": Vector3(-319000, 0, -133000), "Briarholt": Vector3(-321000, 0, -68000),
+	"Aurelia": Vector3(-373000, 0, -94000), "Northwind": Vector3(298000, 0, 162000), "Celestine": Vector3(330000, 0, 137000),
 }
 
 @onready var player = $"../Player"
