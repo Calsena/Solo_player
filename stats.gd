@@ -52,6 +52,15 @@ func derived():
 		"SP REGEN": 1 + INT / 3,
 		"CDR": minf(INT * 0.5, 40.0),
 		"STEAL": gear.get("steal", 0),
+		"CRIT RES": minf(LUK * 0.2 + VIT * 0.1 + gear.get("crit_res", 0), 50.0),
+		"FIRE DMG": gear.get("fire_dmg", 0),
+		"FIRE RES": minf(gear.get("fire_res", 0), 75.0),
+		"WATER DMG": gear.get("water_dmg", 0),
+		"WATER RES": minf(gear.get("water_res", 0), 75.0),
+		"EARTH DMG": gear.get("earth_dmg", 0),
+		"EARTH RES": minf(gear.get("earth_res", 0), 75.0),
+		"WIND DMG": gear.get("wind_dmg", 0),
+		"WIND RES": minf(gear.get("wind_res", 0), 75.0),
 	}
 
 # Ibabalik lahat ng nagamit na points

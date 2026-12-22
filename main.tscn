@@ -17,6 +17,8 @@
 [ext_resource type="Script" path="res://focus.gd" id="15_focus"]
 [ext_resource type="Script" path="res://kingdom.gd" id="16_kingdom"]
 [ext_resource type="Script" path="res://dummy.gd" id="17_dummy"]
+[ext_resource type="Script" path="res://monster.gd" id="18_monster"]
+[ext_resource type="Script" path="res://combat.gd" id="19_combat"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_yy6nu"]
 size = Vector2(1000000, 1000000)
@@ -86,3 +88,9 @@ script = ExtResource("15_focus")
 
 [node name="Dummy" type="Node3D" parent="."]
 script = ExtResource("17_dummy")
+
+[node name="Monster" type="Node3D" parent="."]
+script = ExtResource("18_monster")
+
+[node name="Combat" type="Node" parent="."]
+script = ExtResource("19_combat")

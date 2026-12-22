@@ -11,8 +11,16 @@ const RANGE = 2.5
 @onready var rest = $"../Player/Rest"
 
 var cooldown = 0.0
+var element = ""
+var p_def = P_DEF
+var m_def = M_DEF
+var flee = FLEE
+const STRONG = {"water": "fire", "fire": "wind", "wind": "earth", "earth": "water"}
+
+@onready var bag = $"../Bag"
 
 func _ready():
+	add_to_group("target")
 	position = Vector3(4, 0, -4)
 	var body = MeshInstance3D.new()
 	var mesh = CylinderMesh.new()
@@ -48,20 +56,44 @@ func _process(delta):
 	var now = stats.derived()
 	cooldown = 1.0 / now["ATK SPD"]
 
-	if randf() * 100.0 >= clampf(80.0 + now["HIT"] - FLEE, 5.0, 100.0):
+	if randf() * 100.0 >= clampf(80.0 + now["HIT"] - flee, 5.0, 100.0):
 		popup("MISS", -0.6, Color.GRAY)
 	else:
-		var damage = reduce(now["P.ATK"], P_DEF, now["P.PEN"])
-		var crit = randf() * 100.0 < now["CRIT"]
-		if crit:
-			damage = roundi(damage * now["CRIT DMG"] / 100.0)
-		popup(str(damage) + ("!" if crit else ""), -0.6, Color("ffb347") if crit else Color.WHITE)
-		var healed = roundi(damage * now["STEAL"] / 100.0)
-		if healed > 0 and stats.hp < stats.max_hp():
-			stats.hp = mini(stats.hp + healed, stats.max_hp())
-			stats.changed.emit()
+		strike(now["P.ATK"], false, -0.6)
 	# Magic: laging tumatama
-	popup(str(reduce(now["M.ATK"], M_DEF, now["M.PEN"])), 0.6, Color("7fc8ff"))
+	strike(now["M.ATK"], true, 0.6)
+
+func alive():
+	return visible
+
+# Bonus ng elemental, at lakas o hina laban sa element ng kalaban
+func element_bonus(now):
+	var item = bag.equipment["Elemental"]
+	if item == "":
+		return 1.0
+	var mine = item.get_slice(" ", 0).to_lower()
+	var bonus = 1.0 + now[mine.to_upper() + " DMG"] / 100.0
+	if STRONG[mine] == element:
+		bonus *= 1.5
+	elif mine == element:
+		bonus *= 0.5
+	return bonus
+
+func strike(attack, magic, side):
+	var now = stats.derived()
+	var damage = reduce(attack * element_bonus(now), m_def if magic else p_def, now["M.PEN" if magic else "P.PEN"])
+	var crit = not magic and randf() * 100.0 < now["CRIT"]
+	if crit:
+		damage = roundi(damage * now["CRIT DMG"] / 100.0)
+	popup(str(damage) + ("!" if crit else ""), side, Color("7fc8ff") if magic else (Color("ffb347") if crit else Color.WHITE))
+	var healed = 0 if magic else roundi(damage * now["STEAL"] / 100.0)
+	if healed > 0 and stats.hp < stats.max_hp():
+		stats.hp = mini(stats.hp + healed, stats.max_hp())
+		stats.changed.emit()
+	take(damage)
+
+func take(_damage):
+	pass  # hindi namamatay ang dummy
 
 # Numerong umaakyat at nawawala
 func popup(text, side, color):

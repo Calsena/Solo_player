@@ -124,7 +124,7 @@ func make_character_frame():
 
 	# Hiwalay na column para sa mga kinuwentang stat
 	var grid = GridContainer.new()
-	grid.columns = 2
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 0)
 	content.add_child(grid)
@@ -132,7 +132,7 @@ func make_character_frame():
 		var title = Label.new()
 		title.text = key
 		var value = Label.new()
-		value.custom_minimum_size.x = 55
+		value.custom_minimum_size.x = 48
 		for label in [title, value]:
 			label.add_theme_font_size_override("font_size", 12)
 			grid.add_child(label)
@@ -219,7 +219,7 @@ func refresh():
 	for key in derived_labels:
 		var value = now[key]
 		var text = str(value)
-		if key in ["P.PEN", "M.PEN", "CRIT", "CRIT DMG", "CDR", "STEAL"]:
+		if key in ["P.PEN", "M.PEN", "CRIT", "CRIT DMG", "CDR", "STEAL", "CRIT RES"] or key.ends_with("DMG") or key.ends_with("RES"):
 			text = "%.1f%%" % value
 		elif key in ["ATK SPD", "MOVE SPD"]:
 			text = "%.2f" % value

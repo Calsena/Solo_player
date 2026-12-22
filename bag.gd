@@ -335,7 +335,7 @@ func describe(item):
 		return item + "\n+30 HP"
 	var text = item
 	var data = ITEMS.DATA[item]
-	for key in ["atk", "def", "STR", "VIT", "INT", "matk", "mdef", "ppen", "mpen", "aspd", "move", "steal"]:
+	for key in ["atk", "def", "STR", "VIT", "INT", "matk", "mdef", "ppen", "mpen", "aspd", "move", "steal", "fire_dmg", "fire_res", "water_dmg", "water_res", "earth_dmg", "earth_res", "wind_dmg", "wind_res"]:
 		if data.has(key):
 			text += "\n+%d %s" % [data[key], key.to_upper()]
 	return text
