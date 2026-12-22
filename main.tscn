@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://monster.gd" id="18_monster"]
 [ext_resource type="Script" path="res://combat.gd" id="19_combat"]
 [ext_resource type="Script" path="res://kingdoms.gd" id="20_kingdoms"]
+[ext_resource type="Script" path="res://portal.gd" id="21_portal"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_yy6nu"]
 size = Vector2(1000000, 1000000)
@@ -98,3 +99,6 @@ script = ExtResource("19_combat")
 
 [node name="Kingdoms" type="Node" parent="."]
 script = ExtResource("20_kingdoms")
+
+[node name="Portal" type="CanvasLayer" parent="."]
+script = ExtResource("21_portal")
