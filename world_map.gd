@@ -310,7 +310,14 @@ func draw_kingdom(canvas, title):
 	draw_castle(canvas, middle + Vector2(0, -26))
 	draw_name(canvas, middle + Vector2(0, -40), "Kastilyo", Color.WHITE)
 
+	draw_portal(canvas, middle)
+	draw_name(canvas, middle + Vector2(0, 26), "Portal", Color("c77dff"))
+
 	var origin = KINGDOMS[title]
+	# Marker ng pupuntahan, kahit nasa labas ka pa ng kingdom na ito
+	var goal = Vector2(player.target.x - origin.x, player.target.z - origin.z)
+	if player.marker.visible and not inside(title) and max(abs(goal.x), abs(goal.y)) <= KINGDOM_SIZE / 2:
+		draw_pin(canvas, middle + goal * ratio)
 	if inside(title):
 		var at = middle + Vector2(player.position.x - origin.x, player.position.z - origin.z) * ratio
 		if player.marker.visible:
@@ -336,8 +343,26 @@ func draw_castle(canvas, spot):
 
 func draw_goal(canvas, at, goal):
 	canvas.draw_dashed_line(at, goal, Color(GOLD, 0.8), 1.5, 5.0)
-	canvas.draw_circle(goal, 4.0, Color("ff6b4a"))
-	canvas.draw_arc(goal, 6.0 + sin(time * 5.0) * 1.5, 0, TAU, 24, Color("ff6b4a"), 1.5, true)
+	draw_pin(canvas, goal)
+
+# Pulang pin na tumataas-baba, may singsing sa puwesto
+func draw_pin(canvas, goal):
+	var red = Color("ff4d3d")
+	pin(canvas, goal)
+	canvas.draw_arc(Vector2.ZERO, 7.0 + sin(time * 5.0) * 2.0, 0, TAU, 24, red, 2.0, true)
+	var head = Vector2(0, -18 + sin(time * 5.0) * 2.0)
+	canvas.draw_colored_polygon(PackedVector2Array([head + Vector2(-6, 2), head + Vector2(6, 2), head + Vector2(0, 14)]), red)
+	canvas.draw_circle(head, 7.0, red)
+	canvas.draw_circle(head, 2.5, Color.WHITE)
+	unpin(canvas)
+
+func draw_portal(canvas, at):
+	pin(canvas, at)
+	canvas.draw_circle(Vector2.ZERO, 11.0, Color("7b2ff7"))
+	canvas.draw_circle(Vector2.ZERO, 8.0, Color.BLACK)
+	canvas.draw_arc(Vector2.ZERO, 4.5, time * 3.0, time * 3.0 + 4.0, 16, Color("c77dff"), 1.5, true)
+	canvas.draw_arc(Vector2.ZERO, 13.0, 0, TAU, 24, Color("c77dff"), 1.0, true)
+	unpin(canvas)
 
 # Palaso: nakaturo sa harap ng character
 func draw_player(canvas, at):
