@@ -7,7 +7,6 @@ const MAP_SIZE = preload("res://player.gd").MAP_SIZE
 const WINDOW = preload("res://ui_window.gd")
 const SMALL = 160.0  # laki ng mapa sa screen (pixel)
 const BIG = 400.0
-const GRID = MAP_SIZE / 5  # pagitan ng mga guhit sa mundo
 const KINGDOM_SIZE = preload("res://kingdom.gd").HALF * 2  # lapad ng kingdom sa mundo
 const MARGIN = 1.2  # sobrang tanaw sa paligid ng kingdom sa sarili nitong mapa
 const BORDER = Color("8a6a3a")
@@ -31,16 +30,20 @@ var map = Control.new()
 var big_map = Control.new()
 var window = PanelContainer.new()
 var position_label = Label.new()
+var small_frame = PanelContainer.new()  # buong mini map sa kanang itaas
 var big_label = Label.new()
 var page = "Earth"  # "Cosmos", "Earth", o pangalan ng kingdom
 var time = 0.0
+var zoom = 1.0  # liit ng dino-drawing: 1 sa malaking mapa
+var coasts = {}  # nakatagong hugis ng lupa para hindi kinukuwenta kada frame
+var dot = make_dot()  # tore sa mapa; texture para isang bagsak ang drawing ng lahat
 
 func _ready():
 	make_small()
 	make_big()
 
 func make_small():
-	var frame = PanelContainer.new()
+	var frame = small_frame
 	frame.anchor_left = 1.0
 	frame.anchor_right = 1.0
 	frame.offset_left = -10
@@ -66,7 +69,7 @@ func make_small():
 
 	map.custom_minimum_size = Vector2(SMALL, SMALL)
 	map.clip_contents = true
-	map.tooltip_text = "Left click para palakihin"
+	map.tooltip_text = "Left click para palakihin\nRight click para pumunta"
 	map.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	map.draw.connect(draw_map.bind(map, SMALL))
 	map.gui_input.connect(click_small)
@@ -102,13 +105,17 @@ func make_label(text, size):
 
 # Bumubukas sa mapa ng kinaroroonan mo
 func open():
-	page = "Earth"
-	for title in KINGDOMS:
-		if inside(title):
-			page = title
+	page = home()
 	window.visible = true
 	hud.panel.visible = false  # isa lang ang bukas sa gitna
 	bag.panel.visible = false
+
+# Kingdom kung nasa loob ka, kung hindi Earth
+func home():
+	for title in KINGDOMS:
+		if inside(title):
+			return title
+	return "Earth"
 
 func close():
 	window.visible = false
@@ -117,6 +124,8 @@ func click_small(event):
 	if event is InputEventMouseButton:
 		if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			open()
+		elif event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+			travel(event.position * BIG / SMALL, home())  # posisyon sa sukat ng malaking mapa
 		map.accept_event()
 
 func click_big(event):
@@ -144,13 +153,13 @@ func back():
 	elif page != "Cosmos":
 		page = "Earth"
 
-func travel(point):
-	if page == "Cosmos":
+func travel(point, shown = page):
+	if shown == "Cosmos":
 		return
 	var offset = point - Vector2(BIG, BIG) / 2
-	if page != "Earth":
+	if shown != "Earth":
 		var at = offset * KINGDOM_SIZE * MARGIN / BIG
-		player.move_to(KINGDOMS[page] + Vector3(at.x, 0, at.y))
+		player.move_to(KINGDOMS[shown] + Vector3(at.x, 0, at.y))
 	elif kingdom_at(point) != "":
 		player.move_to(KINGDOMS[kingdom_at(point)])
 	else:
@@ -165,9 +174,9 @@ func inside(title):
 func to_map(at, view):
 	return Vector2(at.x, at.z) * view / MAP_SIZE + Vector2(view, view) / 2
 
-# Teritoryo ng kingdom sa mapa ng Earth (pinalaki para makita at ma-click)
+# Teritoryo ng kingdom sa mapa ng Earth (mga 20 pixel; pinalaki pa rin para makita at ma-click)
 func territory(title):
-	return coast([to_map(KINGDOMS[title], BIG), Vector2(38, 34), 9])
+	return coast([to_map(KINGDOMS[title], BIG), Vector2(11, 10), 9])
 
 func kingdom_at(point):
 	for title in KINGDOMS:
@@ -181,6 +190,7 @@ func _process(delta):
 		close()
 	var text = "X %d   Z %d" % [roundi(player.position.x), roundi(player.position.z)]
 	position_label.text = text
+	small_frame.visible = not window.visible  # mini map lang kapag sarado ang world map
 	map.queue_redraw()
 	if window.visible:
 		var path = {"Cosmos": "Cosmos", "Earth": "Cosmos > Earth"}
@@ -189,52 +199,46 @@ func _process(delta):
 		window.position = ((get_viewport().get_visible_rect().size - window.size) / 2).floor()
 		big_map.queue_redraw()
 
-# Ang maliit na mapa sa kanang itaas: buong Earth
+# Ang maliit na mapa sa kanang itaas: pinaliit na view na bubukas pag-click
 func draw_map(canvas, view):
-	canvas.draw_rect(Rect2(0, 0, view, view), Color("1f3b34"))
+	zoom = view / BIG
+	canvas.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * zoom)
+	draw_page(canvas, home())
+	canvas.draw_set_transform(Vector2.ZERO)
+	zoom = 1.0
 
-	var half = MAP_SIZE / 2
-	for i in range(int(MAP_SIZE / GRID) + 1):
-		var at = to_map(Vector3(-half + i * GRID, 0, -half + i * GRID), view)
-		canvas.draw_line(Vector2(at.x, 0), Vector2(at.x, view), Color(1, 1, 1, 0.09))
-		canvas.draw_line(Vector2(0, at.y), Vector2(view, at.y), Color(1, 1, 1, 0.09))
-
-	# Simulang puwesto
-	canvas.draw_arc(to_map(Vector3.ZERO, view), 4.0, 0, TAU, 24, GOLD, 1.5, true)
-
-	for title in KINGDOMS:
-		var spot = to_map(KINGDOMS[title], view)
-		draw_castle(canvas, spot)
-		draw_name(canvas, spot + Vector2(0, 24), title, GOLD)
-
-	var at = to_map(player.position, view)
-	if player.marker.visible:
-		draw_goal(canvas, at, to_map(player.target, view))
-	draw_player(canvas, at)
-
-	# Hilaga at frame
+	# Hilaga
 	canvas.draw_string(ThemeDB.fallback_font, Vector2(view / 2 - 4, 13), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, GOLD)
-	canvas.draw_rect(Rect2(0, 0, view, view), BORDER, false, 2.0)
 
 func draw_big():
 	big_map.mouse_default_cursor_shape = Control.CURSOR_ARROW
-	if page == "Cosmos":
-		draw_worlds(big_map)
-	elif page == "Earth":
-		draw_earth(big_map)
+	draw_page(big_map, page)
+
+func draw_page(canvas, shown):
+	if shown == "Cosmos":
+		draw_worlds(canvas)
+	elif shown == "Earth":
+		draw_earth(canvas)
 	else:
-		draw_kingdom(big_map, page)
+		draw_kingdom(canvas, shown)
+
+# Para mabasa pa rin ang pangalan at palaso kahit pinaliit ang mapa
+func pin(canvas, at):
+	canvas.draw_set_transform(at * zoom, 0, Vector2.ONE * (1.0 if zoom == 1.0 else 0.8))
+
+func unpin(canvas):
+	canvas.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * zoom)
+
+# Walang hover sa maliit na mapa
+func pointer(canvas):
+	return canvas.get_local_mouse_position() if canvas == big_map else -Vector2.ONE
 
 func draw_earth(canvas):
 	draw_sea(canvas)
-	var land = coast([Vector2(BIG, BIG) / 2, Vector2(205, 195), 7])
-	for i in land.size():
-		land[i] = land[i].clamp(Vector2(8, 8), Vector2(BIG - 8, BIG - 8))
-	canvas.draw_colored_polygon(land, WORLDS["Earth"].color)
-	land.append(land[0])
-	canvas.draw_polyline(land, Color("b5dcae"), 1.5, true)
+	for land in earth_lands():
+		draw_coast(canvas, land, WORLDS["Earth"].color, false)
 
-	var hovered = kingdom_at(canvas.get_local_mouse_position())
+	var hovered = kingdom_at(pointer(canvas))
 	if hovered != "":
 		canvas.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	for title in KINGDOMS:
@@ -250,7 +254,8 @@ func draw_earth(canvas):
 	if player.marker.visible:
 		draw_goal(canvas, at, to_map(player.target, BIG))
 	draw_player(canvas, at)
-	draw_name(canvas, Vector2(BIG / 2, 28), "EARTH", GOLD)
+	if zoom == 1.0:
+		draw_name(canvas, Vector2(BIG / 2, 28), "EARTH", GOLD)
 	canvas.draw_rect(Rect2(0, 0, BIG, BIG), BORDER, false, 2.0)
 
 func draw_kingdom(canvas, title):
@@ -275,7 +280,7 @@ func draw_kingdom(canvas, title):
 		for i in 50:
 			var tower = from.lerp(to, i / 50.0)
 			if side != 2 or abs(tower.x - middle.x) > gate:
-				canvas.draw_circle(tower, 2.5, Color("8a3b32"))
+				canvas.draw_texture_rect(dot, Rect2(tower - Vector2(2.5, 2.5), Vector2(5, 5)), false, Color("8a3b32"))
 	draw_name(canvas, middle + Vector2(0, half + 18), "GATE", Color.WHITE)
 	draw_castle(canvas, middle + Vector2(0, -26))
 	draw_name(canvas, middle + Vector2(0, -40), "Kastilyo", Color.WHITE)
@@ -286,18 +291,23 @@ func draw_kingdom(canvas, title):
 		if player.marker.visible:
 			draw_goal(canvas, at, middle + Vector2(player.target.x - origin.x, player.target.z - origin.z) * ratio)
 		draw_player(canvas, at)
-	draw_name(canvas, Vector2(BIG / 2, 22), "%s (%d x %d km)" % [title.to_upper(), KINGDOM_SIZE / 1000, KINGDOM_SIZE / 1000], GOLD)
+	if zoom == 1.0:
+		draw_name(canvas, Vector2(BIG / 2, 22), "%s (%d x %d km)" % [title.to_upper(), KINGDOM_SIZE / 1000, KINGDOM_SIZE / 1000], GOLD)
 	canvas.draw_rect(Rect2(0, 0, BIG, BIG), BORDER, false, 2.0)
 
 func draw_name(canvas, at, text, color):
-	var start = at - Vector2(100, 0)
+	pin(canvas, at)
+	var start = Vector2(-100, 0)
 	canvas.draw_string_outline(ThemeDB.fallback_font, start, text, HORIZONTAL_ALIGNMENT_CENTER, 200, 12, 4, Color(0, 0, 0, 0.7))
 	canvas.draw_string(ThemeDB.fallback_font, start, text, HORIZONTAL_ALIGNMENT_CENTER, 200, 12, color)
+	unpin(canvas)
 
 func draw_castle(canvas, spot):
-	canvas.draw_rect(Rect2(spot + Vector2(-7, -3), Vector2(14, 9)), GOLD)
+	pin(canvas, spot)
+	canvas.draw_rect(Rect2(Vector2(-7, -3), Vector2(14, 9)), GOLD)
 	for x in [-7, -2, 3]:
-		canvas.draw_rect(Rect2(spot + Vector2(x, -8), Vector2(4, 5)), GOLD)
+		canvas.draw_rect(Rect2(Vector2(x, -8), Vector2(4, 5)), GOLD)
+	unpin(canvas)
 
 func draw_goal(canvas, at, goal):
 	canvas.draw_dashed_line(at, goal, Color(GOLD, 0.8), 1.5, 5.0)
@@ -307,12 +317,15 @@ func draw_goal(canvas, at, goal):
 # Palaso: nakaturo sa harap ng character
 func draw_player(canvas, at):
 	var forward = Vector2(sin(look.rotation.y), cos(look.rotation.y))
-	var side = forward.orthogonal() * 5.0
-	var tip = PackedVector2Array([at + forward * 8.0, at - forward * 5.0 + side, at - forward * 2.0, at - forward * 5.0 - side])
-	canvas.draw_circle(at, 11.0, Color(1, 1, 1, 0.14))
+	var side = forward.orthogonal() * 2.0
+	pin(canvas, at)
+	at = Vector2.ZERO
+	var tip = PackedVector2Array([at + forward * 3.0, at - forward * 2.0 + side, at - forward * 0.8, at - forward * 2.0 - side])
+	canvas.draw_circle(at, 4.0, Color(1, 1, 1, 0.14))
 	canvas.draw_colored_polygon(tip, Color.WHITE)
 	tip.append(tip[0])
-	canvas.draw_polyline(tip, Color.BLACK, 1.0, true)
+	canvas.draw_polyline(tip, Color.BLACK, 0.5, true)
+	unpin(canvas)
 
 func draw_sea(canvas):
 	canvas.draw_rect(Rect2(0, 0, BIG, BIG), Color("12304a"))
@@ -323,6 +336,11 @@ func draw_sea(canvas):
 
 # Paikot na baybayin na may liko-liko; iisang hugis sa iisang seed
 func coast(land):
+	if not coasts.has(land):
+		coasts[land] = shape_coast(land)
+	return coasts[land].duplicate()
+
+func shape_coast(land):
 	var random = RandomNumberGenerator.new()
 	random.seed = land[2]
 	var waves = []
@@ -337,6 +355,37 @@ func coast(land):
 		points.append(land[0] + Vector2(cos(angle), sin(angle)) * land[1] * reach * 0.85)
 	return points
 
+# Mga lupain ng Earth: parehong hugis sa Cosmos, pinalaki; nasa gitna ang pangunahing lupa
+func earth_lands():
+	var lands = WORLDS["Earth"].lands
+	var center = lands[0][0]
+	var shapes = lands.map(coast)
+	var reach = 0.0
+	for shape in shapes:
+		for point in shape:
+			var away = (point - center).abs()
+			reach = max(reach, away.x, away.y)
+	var grow = (BIG / 2 - 8) / reach
+	var fit = Transform2D(0.0, Vector2.ONE * grow, 0.0, Vector2(BIG, BIG) / 2 - center * grow)
+	return shapes.map(func(shape): return fit * shape)
+
+# Puting bilog; kinukulayan kapag dino-drawing
+func make_dot():
+	var image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	for x in 32:
+		for y in 32:
+			var away = Vector2(x + 0.5, y + 0.5).distance_to(Vector2(16, 16))
+			image.set_pixel(x, y, Color(1, 1, 1, clamp(16.0 - away, 0.0, 1.0)))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+func draw_coast(canvas, points, color, lit):
+	var edge = points.duplicate()
+	edge.append(edge[0])
+	canvas.draw_polyline(edge, Color(GOLD, 0.45) if lit else Color(0.45, 0.75, 0.95, 0.18), 10.0, true)  # mababaw na tubig; ginto kapag naka-hover
+	canvas.draw_colored_polygon(points, color)
+	canvas.draw_polyline(edge, Color.WHITE if lit else color.lightened(0.5), 2.5 if lit else 1.5, true)
+
 # Pangalan ng lupain sa puntong ito; "" kapag dagat
 func world_at(point):
 	for title in WORLDS:
@@ -348,23 +397,18 @@ func world_at(point):
 func draw_worlds(canvas):
 	draw_sea(canvas)
 
-	var hovered = world_at(canvas.get_local_mouse_position())
+	var hovered = world_at(pointer(canvas))
 	canvas.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hovered == "Earth" else Control.CURSOR_ARROW
 	for title in WORLDS:
 		var world = WORLDS[title]
 		var lit = title == hovered
 		var color = world.color.lightened(0.25) if lit else world.color
 		for land in world.lands:
-			var points = coast(land)
-			var edge = points.duplicate()
-			edge.append(edge[0])
-			canvas.draw_polyline(edge, Color(GOLD, 0.45) if lit else Color(0.45, 0.75, 0.95, 0.18), 10.0, true)  # mababaw na tubig; ginto kapag naka-hover
-			canvas.draw_colored_polygon(points, color)
-			canvas.draw_polyline(edge, Color.WHITE if lit else world.color.lightened(0.5), 2.5 if lit else 1.5, true)
-		var at = world.label + Vector2(-85, 0)
-		var note = title.to_upper() if title == "Earth" else title.to_upper() + " (wala pa)"
-		canvas.draw_string_outline(ThemeDB.fallback_font, at, note, HORIZONTAL_ALIGNMENT_CENTER, 170, 12, 4, Color(0, 0, 0, 0.7))
-		canvas.draw_string(ThemeDB.fallback_font, at, note, HORIZONTAL_ALIGNMENT_CENTER, 170, 12, Color.WHITE)
+			draw_coast(canvas, coast(land), color, lit)
+		var note = title.to_upper()
+		if title != "Earth" and zoom == 1.0:
+			note += " (wala pa)"
+		draw_name(canvas, world.label, note, Color.WHITE)
 
 	# Kung nasaan ka (nasa Earth)
 	var here = WORLDS["Earth"].label + Vector2(0, -26)
