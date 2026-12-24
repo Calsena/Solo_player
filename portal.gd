@@ -2,7 +2,7 @@ extends CanvasLayer
 
 # Black hole portal sa gitna ng bawat kingdom: pasok, pumili ng card, labas sa napili
 const KINGDOMS = preload("res://world_map.gd").KINGDOMS
-const REACH = 5.0  # gaano kalapit para mahigop
+const OFFSET = Vector3(-90, 0, 4940)  # sa kaliwa ng gate sa timog, sa loob ng pader
 const HEIGHT = 15.0  # taas ng gitna ng portal
 const BITS = 90  # bilang ng particles
 
@@ -29,12 +29,14 @@ var cards = {}
 var hidden = []
 var old_distance = 14.0
 var old_pitch = 0.8
+var old_yaw = 0.0
+var guide = preload("res://guide.gd").new()  # barricade at si Gabay
 
 func _ready():
 	layer = 20
 	camera.far = 20000.0  # abot hanggang kabilang dulo ng kingdom
 	for title in KINGDOMS:
-		make_portal(KINGDOMS[title])
+		make_portal(gate(title))
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	screen.visible = false
 	add_child(screen)
@@ -55,6 +57,11 @@ func _ready():
 	for bar in bars:
 		bar.move_to_front()
 	make_menu()
+	add_child(guide)
+	guide.setup(self)
+
+func gate(title):
+	return KINGDOMS[title] + OFFSET
 
 func glow(color):
 	var material = StandardMaterial3D.new()
@@ -240,13 +247,11 @@ func _process(delta):
 	if busy:
 		return
 	var at = player.position
-	# Kailangang galing sa labas at naglalakad (hindi teleport, load o respawn)
-	if last_position != null and at.distance_to(last_position) < 2.0:
-		for title in KINGDOMS:
-			var spot = KINGDOMS[title]
-			if at.distance_to(spot) <= REACH and last_position.distance_to(spot) > REACH:
-				enter(title)
-				break
+	# Hindi makakalusot sa barricade; si Gabay ang magpapasok sa iyo
+	if last_position != null and guide.blocked(last_position, at):
+		player.position = last_position
+		stop_walking()
+		return
 	last_position = at
 
 func _input(event):
@@ -283,6 +288,13 @@ func cinema(on):
 	tween.tween_property(camera, "distance", 46.0 if on else old_distance, 0.8)
 	tween.tween_property(camera, "pitch", deg_to_rad(10) if on else old_pitch, 0.8)
 
+# Anggulo ng camera habang may cinematic: galing sa silangan, tanaw ang portal
+func view(distance, pitch, seconds = 1.2):
+	var tween = create_tween().set_parallel()
+	tween.tween_property(camera, "distance", distance, seconds)
+	tween.tween_property(camera, "pitch", deg_to_rad(pitch), seconds)
+	tween.tween_property(camera, "yaw", camera.yaw + angle_difference(camera.yaw, PI / 2), seconds)
+
 # Mga particle: hinihigop papunta sa portal, o nagbubuo pabalik sa katawan
 func particles(spot, forming):
 	var hole = spot + Vector3(0, HEIGHT, 0)
@@ -305,16 +317,20 @@ func enter(title):
 	here = title
 	rest.set_sitting(false)
 	stop_walking()
-	var spot = KINGDOMS[title]
 	old_distance = camera.distance
 	old_pitch = camera.pitch
+	old_yaw = camera.yaw
 	show_hud(false)
 	screen.visible = true
 	cinema(true)
+	guide.guide_in(title, walk_in.bind(gate(title)))  # ihahatid muna ni Gabay
+
+func walk_in(spot):
+	view(46.0, 10.0)
 	var away = spot - player.position
 	look.rotation.y = atan2(away.x, away.z)
 	var tween = create_tween()
-	tween.tween_method(func(at): player.position = at; player.target = at, player.position, spot, 1.0)
+	tween.tween_method(func(at): player.position = at; player.target = at, player.position, spot, 1.8)
 	tween.tween_interval(0.3)
 	tween.tween_property(look, "scale", Vector3.ONE * 0.01, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func():
@@ -352,25 +368,35 @@ func leave(title):
 		return  # isang pili lang
 	menu.visible = false
 	dimension.stop()
-	var spot = KINGDOMS[title]
+	here = title  # dito ka lalabas
+	var spot = gate(title)
 	player.position = spot
 	player.target = spot
+	guide.wait_at_portal(title)
+	camera.yaw = PI / 2
+	camera.distance = 46.0  # dating layo: tanaw ang buong portal
+	camera.pitch = deg_to_rad(10)
 	var tween = create_tween()
-	tween.tween_property(fade, "color:a", 0.0, 0.6)
+	tween.tween_property(fade, "color:a", 0.0, 1.5)
+	tween.tween_interval(1.0)
 	tween.tween_callback(particles.bind(spot, true))
-	tween.tween_interval(1.5)
+	tween.tween_interval(2.0)
 	tween.tween_callback(func():
-		look.rotation.y = 0.0
+		look.rotation.y = PI / 2
 		look.scale = Vector3.ONE * 0.01
 		player.visible = true)
-	tween.tween_property(look, "scale", Vector3.ONE, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_callback(cinema.bind(false))
-	tween.tween_interval(0.6)
-	tween.tween_callback(finish)
+	tween.tween_property(look, "scale", Vector3.ONE, 1.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(1.5)
+	tween.tween_callback(guide.guide_out.bind(title, say_goodbye))
+
+func say_goodbye():
+	cinema(false)
+	create_tween().tween_property(camera, "yaw", camera.yaw + angle_difference(camera.yaw, old_yaw), 0.8)
+	create_tween().tween_callback(finish).set_delay(0.9)
 
 func finish():
 	screen.visible = false
 	show_hud(true)
 	last_position = player.position
 	busy = false
-	player.move_to(player.position + Vector3(0, 0, 8))  # lalabas nang kusa sa portal
+	guide.entertain(here)

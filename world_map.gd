@@ -310,8 +310,10 @@ func draw_kingdom(canvas, title):
 	draw_castle(canvas, middle + Vector2(0, -26))
 	draw_name(canvas, middle + Vector2(0, -40), "Kastilyo", Color.WHITE)
 
-	draw_portal(canvas, middle)
-	draw_name(canvas, middle + Vector2(0, 26), "Portal", Color("c77dff"))
+	var offset = $"../Portal".OFFSET
+	var gateway = middle + Vector2(offset.x, offset.z) * ratio + Vector2(-16, -8)  # hiwalay sa puwang ng gate
+	draw_portal(canvas, gateway)
+	draw_name(canvas, gateway + Vector2(0, -20), "Portal", Color("c77dff"))
 
 	var origin = KINGDOMS[title]
 	# Marker ng pupuntahan, kahit nasa labas ka pa ng kingdom na ito

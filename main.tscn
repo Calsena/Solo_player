@@ -10,17 +10,17 @@
 [ext_resource type="Script" uid="uid://cq4f26f1qv2py" path="res://bag.gd" id="7_272bh"]
 [ext_resource type="Script" uid="uid://djsfw8kyjxe00" path="res://skills.gd" id="9_kek77"]
 [ext_resource type="Script" uid="uid://djq5y5k1n65ff" path="res://skill_book.gd" id="10_4c57u"]
-[ext_resource type="Script" path="res://music.gd" id="11_music"]
-[ext_resource type="Script" path="res://summon.gd" id="12_summon"]
-[ext_resource type="Script" path="res://world_map.gd" id="13_map"]
-[ext_resource type="Script" path="res://save.gd" id="14_save"]
-[ext_resource type="Script" path="res://focus.gd" id="15_focus"]
-[ext_resource type="Script" path="res://kingdom.gd" id="16_kingdom"]
-[ext_resource type="Script" path="res://dummy.gd" id="17_dummy"]
-[ext_resource type="Script" path="res://monster.gd" id="18_monster"]
-[ext_resource type="Script" path="res://combat.gd" id="19_combat"]
-[ext_resource type="Script" path="res://kingdoms.gd" id="20_kingdoms"]
-[ext_resource type="Script" path="res://portal.gd" id="21_portal"]
+[ext_resource type="Script" uid="uid://ba0n35y01ta3q" path="res://music.gd" id="11_music"]
+[ext_resource type="Script" uid="uid://l0stw3gs0g0q" path="res://summon.gd" id="12_summon"]
+[ext_resource type="Script" uid="uid://byxdjwdqfjsp7" path="res://world_map.gd" id="13_map"]
+[ext_resource type="Script" uid="uid://dlh8ti76d813" path="res://save.gd" id="14_save"]
+[ext_resource type="Script" uid="uid://ce4rujbrmny54" path="res://focus.gd" id="15_focus"]
+[ext_resource type="Script" uid="uid://dj5vf5jp7c8i7" path="res://kingdom.gd" id="16_kingdom"]
+[ext_resource type="Script" uid="uid://daird285tklhp" path="res://dummy.gd" id="17_dummy"]
+[ext_resource type="Script" uid="uid://ctpvmk5o0iv1c" path="res://monster.gd" id="18_monster"]
+[ext_resource type="Script" uid="uid://c86ym2cwpvai4" path="res://combat.gd" id="19_combat"]
+[ext_resource type="Script" uid="uid://brpkpb3v2xyup" path="res://kingdoms.gd" id="20_kingdoms"]
+[ext_resource type="Script" uid="uid://dovqqi3bltkkj" path="res://portal.gd" id="21_portal"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_yy6nu"]
 size = Vector2(1000000, 1000000)
@@ -35,7 +35,7 @@ script = ExtResource("1_ig7tw")
 [node name="Earth" type="MeshInstance3D" parent="." unique_id=31025587]
 mesh = SubResource("PlaneMesh_yy6nu")
 
-[node name="Kingdom1" type="Node3D" parent="."]
+[node name="Kingdom1" type="Node3D" parent="." unique_id=1537007311]
 script = ExtResource("16_kingdom")
 
 [node name="Player" type="Node3D" parent="." unique_id=881214086]
@@ -61,7 +61,7 @@ script = ExtResource("3_h2yge")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=84513139]
 transform = Transform3D(1, 0, 0, 0, 0.64278764, 0.76604444, 0, -0.76604444, 0.64278764, 0, 0, 0)
 
-[node name="WorldMap" type="CanvasLayer" parent="."]
+[node name="WorldMap" type="CanvasLayer" parent="." unique_id=1976866233]
 script = ExtResource("13_map")
 
 [node name="HUB" type="CanvasLayer" parent="." unique_id=430318153]
@@ -76,29 +76,29 @@ script = ExtResource("9_kek77")
 [node name="SkillBook" type="CanvasLayer" parent="." unique_id=1590298558]
 script = ExtResource("10_4c57u")
 
-[node name="Summon" type="Node" parent="."]
+[node name="Summon" type="Node" parent="." unique_id=2030342583]
 script = ExtResource("12_summon")
 
-[node name="Music" type="Node" parent="."]
+[node name="Music" type="Node" parent="." unique_id=72459012]
 script = ExtResource("11_music")
 
-[node name="Save" type="Node" parent="."]
+[node name="Save" type="Node" parent="." unique_id=1562040668]
 script = ExtResource("14_save")
 
-[node name="Focus" type="CanvasLayer" parent="."]
+[node name="Focus" type="CanvasLayer" parent="." unique_id=1124505194]
 script = ExtResource("15_focus")
 
-[node name="Dummy" type="Node3D" parent="."]
+[node name="Dummy" type="Node3D" parent="." unique_id=543473517]
 script = ExtResource("17_dummy")
 
-[node name="Monster" type="Node3D" parent="."]
+[node name="Monster" type="Node3D" parent="." unique_id=1039174840]
 script = ExtResource("18_monster")
 
-[node name="Combat" type="Node" parent="."]
+[node name="Combat" type="Node" parent="." unique_id=2101020647]
 script = ExtResource("19_combat")
 
-[node name="Kingdoms" type="Node" parent="."]
+[node name="Kingdoms" type="Node" parent="." unique_id=1878876296]
 script = ExtResource("20_kingdoms")
 
-[node name="Portal" type="CanvasLayer" parent="."]
+[node name="Portal" type="CanvasLayer" parent="." unique_id=1201905905]
 script = ExtResource("21_portal")
