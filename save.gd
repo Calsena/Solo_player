@@ -7,7 +7,7 @@ const BAD = "user://save.bad.cfg"  # kopya ng sirang save, para hindi mawala
 const INTERVAL = 1.0  # segundo
 const ITEMS = preload("res://items.gd")
 const SUMMON = preload("res://summon.gd")
-const STATS = ["level", "experience", "points", "hp", "sp", "gold", "pity"]
+const STATS = ["level", "experience", "points", "hp", "sp", "gold", "pity", "enchant", "mount"]
 
 @onready var player = $"../Player"
 @onready var stats = $"../Player/Stats"
@@ -77,7 +77,7 @@ func load_game():
 	for key in attributes:
 		if stats.attributes.has(key):
 			stats.attributes[key] = int(attributes[key])
-	for key in ["level", "experience", "points", "gold", "pity"]:
+	for key in ["level", "experience", "points", "gold", "pity", "enchant", "mount"]:
 		stats.set(key, int(file.get_value("stats", key, stats.get(key))))
 	bag.update_bonus()  # bago ang HP at SP, para tama ang maximum
 	stats.hp = clampi(int(file.get_value("stats", "hp", stats.hp)), 1, stats.max_hp())

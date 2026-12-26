@@ -5,6 +5,9 @@ signal changed
 var player_name = "Novice"
 var level = 1
 var gold = 0
+var enchant = 0  # antas mula sa Enchantment Shop (+3 ATK bawat isa)
+var mount = 0  # 1 kapag may kabayo na
+var riding = false
 var pity = 0  # patay sa Elemental Lord na walang drop
 var experience = 0
 var points = 5
@@ -38,14 +41,14 @@ func derived():
 	var DEX = total("DEX")
 	var LUK = total("LUK")
 	return {
-		"P.ATK": STR + DEX / 2 + gear.get("atk", 0),
-		"M.ATK": INT * 2 + gear.get("matk", 0),
+		"P.ATK": STR + DEX / 2 + gear.get("atk", 0) + enchant * 3,
+		"M.ATK": INT * 2 + gear.get("matk", 0) + enchant * 3,
 		"P.DEF": VIT + gear.get("def", 0),
 		"M.DEF": INT + VIT / 2 + gear.get("mdef", 0),
 		"P.PEN": minf(STR * 0.5 + gear.get("ppen", 0), 50.0),
 		"M.PEN": minf(INT * 0.5 + gear.get("mpen", 0), 50.0),
 		"ATK SPD": minf(1.0 + AGI * 0.02 + gear.get("aspd", 0) / 100.0, 2.5),
-		"MOVE SPD": minf(5.0 + AGI * 0.05 + gear.get("move", 0), 8.0),
+		"MOVE SPD": minf(5.0 + AGI * 0.05 + gear.get("move", 0), 8.0) * (1.8 if riding else 1.0),
 		"CRIT": minf(LUK * 0.3, 60.0),
 		"CRIT DMG": 150.0 + LUK * 0.5,
 		"HIT": level + DEX,

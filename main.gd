@@ -9,6 +9,7 @@ const GATE = Vector3(0, 0, 5000)  # south gate ng Solaria
 # Mga uri sa labas ng Solaria: gilid (side), area (saklaw sa kahabaan ng pader), dami bawat camp, at level
 # Bawat uri: 10 camp sa random na puwesto, maliban sa boss
 const CAMPS = 10
+const TOWN = preload("res://town.gd")
 const FLIGHT = preload("res://flight.gd")
 const BOSS = preload("res://boss.gd")
 const VILLAGE = preload("res://village.gd")
@@ -38,6 +39,9 @@ func _ready():
 	var village = VILLAGE.new()
 	village.name = "Villages"
 	add_child.call_deferred(village)
+	var town = TOWN.new()
+	town.name = "Town"
+	add_child.call_deferred(town)
 	var flight = FLIGHT.new()
 	flight.name = "Flight"
 	add_child.call_deferred(flight)

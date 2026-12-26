@@ -5,6 +5,7 @@ const NPC = preload("res://npc.gd")
 const AT = 6000.0  # layo ng nayon mula sa gitna (1 km mula sa pader)
 const SAFE = 200.0  # radius na ligtas
 const ROAD_END = 8000.0  # hanggang hangganan ng teritoryo
+const SEEN = 400.0  # layo na iginuguhit pa ang bahay at NPC
 const REACH = 4.0  # layo para makausap ang NPC
 # goods: item -> presyo sa gold
 const VILLAGES = [
@@ -50,6 +51,8 @@ func _ready():
 		add_child(npc)
 		npc.place(middle + Vector3(6, 0, -4))
 		people.append([npc, village])
+		for mesh in npc.find_children("*", "GeometryInstance3D", true, false):
+			mesh.visibility_range_end = SEEN
 
 	var layer = CanvasLayer.new()
 	add_child(layer)
@@ -74,6 +77,8 @@ func add_box(size, at, color, mesh = null):
 	var part = MeshInstance3D.new()
 	part.mesh = mesh
 	part.position = at
+	if size.y > 0.1:  # ang daan ay laging iginuguhit
+		part.visibility_range_end = SEEN
 	add_child(part)
 
 func add_road(from, to):

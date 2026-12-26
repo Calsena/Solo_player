@@ -57,12 +57,12 @@ func _process(delta):
 	var sitting = rest != null and rest.sitting
 	var swing = 0.0
 
-	if move.length() > 0.001:
+	if move.length() > 0.001 and not sitting:  # hindi naglalakad habang nakasakay
 		rotation.y = lerp_angle(rotation.y, atan2(move.x, move.z), 12.0 * delta)
 		time += delta
 		swing = sin(time * 10.0) * 0.7
 
-	position.y = -0.65 if sitting else 0.0
+	position.y = -0.65 if sitting else (0.7 if player.get_node("Stats").riding else 0.0)  # nakataas sa kabayo
 	for i in 2:
 		var side = 1 if i == 0 else -1
 		arms[i].rotation.x = swing * side

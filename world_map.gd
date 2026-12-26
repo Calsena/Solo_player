@@ -72,6 +72,7 @@ var coasts = {}  # nakatagong hugis ng lupa para hindi kinukuwenta kada frame
 var dot = make_dot()  # tore sa mapa; texture para isang bagsak ang drawing ng lahat
 
 func _ready():
+	build_borders.call_deferred()
 	make_small()
 	make_big()
 
@@ -282,7 +283,7 @@ func travel(point, shown = page):
 	if shown != "Earth":
 		var at = offset * KINGDOM_SIZE * MARGIN / BIG
 		player.move_to(KINGDOMS[shown] + Vector3(at.x, 0, at.y))
-	elif kingdom_at(point) != "":
+	elif kingdom_at(point) != "" and point.distance_to(to_map(KINGDOMS[kingdom_at(point)], BIG)) < 10.0:
 		player.move_to(KINGDOMS[kingdom_at(point)])
 	else:
 		var at = offset * MAP_SIZE / BIG
@@ -300,15 +301,79 @@ func near(title):
 func to_map(at, view):
 	return Vector2(at.x, at.z) * view / MAP_SIZE + Vector2(view, view) / 2
 
-# Teritoryo ng kingdom sa mapa ng Earth (mga 20 pixel; pinalaki pa rin para makita at ma-click)
+# Teritoryo sa mapa ng Earth: hati-hati ang bawat lupain, sa pinakamalapit na kingdom napupunta ang lugar
+var regions = {}
+
 func territory(title):
-	return coast([to_map(KINGDOMS[title], BIG), Vector2(11, 10), 9])
+	if regions.is_empty():
+		build_regions()
+	return regions.get(title, PackedVector2Array()).duplicate()
+
+func build_regions():
+	var lands = earth_lands()
+	var home_land = {}  # kingdom -> lupaing kinalalagyan
+	for title in KINGDOMS:
+		var spot = to_map(KINGDOMS[title], BIG)
+		var best = INF
+		for i in lands.size():
+			var away = 0.0
+			if not Geometry2D.is_point_in_polygon(spot, lands[i]):
+				away = INF
+				for point in lands[i]:
+					away = minf(away, spot.distance_to(point))
+			if away < best:
+				best = away
+				home_land[title] = i
+	for title in KINGDOMS:
+		var spot = to_map(KINGDOMS[title], BIG)
+		var cell = lands[home_land[title]]
+		for other in KINGDOMS:
+			if other == title or home_land[other] != home_land[title]:
+				continue
+			# Itabi lang ang bahaging mas malapit kay title kaysa kay other
+			var toward = (to_map(KINGDOMS[other], BIG) - spot).normalized()
+			var middle = (spot + to_map(KINGDOMS[other], BIG)) / 2
+			var along = toward.orthogonal() * BIG * 2
+			var half = PackedVector2Array([middle + along, middle - along, middle - along - toward * BIG * 2, middle + along - toward * BIG * 2])
+			var pieces = Geometry2D.intersect_polygons(cell, half)
+			if pieces.is_empty():
+				continue
+			cell = pieces[0]
+			for piece in pieces:
+				if Geometry2D.is_point_in_polygon(spot, piece):
+					cell = piece
+		regions[title] = cell
 
 func kingdom_at(point):
 	for title in KINGDOMS:
 		if Geometry2D.is_point_in_polygon(point, territory(title)):
 			return title
 	return ""
+
+# Hangganan sa mismong mundo: kaparehong hugis ng rehiyon sa Earth map, sa totoong sukat
+func build_borders():
+	var material = StandardMaterial3D.new()
+	material.albedo_color = Color(GOLD, 0.45)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mesh = BoxMesh.new()  # iisang 1 m na kahon, ini-scale sa haba ng bawat gilid
+	mesh.material = material
+	var borders = Node3D.new()
+	borders.name = "Borders"
+	get_parent().add_child(borders)
+	for title in KINGDOMS:
+		var area = territory(title)
+		for i in area.size():
+			var from = (area[i] - Vector2(BIG, BIG) / 2) * MAP_SIZE / BIG
+			var to = (area[(i + 1) % area.size()] - Vector2(BIG, BIG) / 2) * MAP_SIZE / BIG
+			var line = to - from
+			if line.length() < 1.0:
+				continue
+			var part = MeshInstance3D.new()
+			part.mesh = mesh
+			var turned = Basis(Vector3.UP, -line.angle()) * Basis.from_scale(Vector3(line.length(), 8.0, 4.0))
+			part.transform = Transform3D(turned, Vector3((from.x + to.x) / 2, 4.0, (from.y + to.y) / 2))
+			borders.add_child(part)
 
 func _process(delta):
 	time += delta
@@ -352,9 +417,6 @@ func draw_area(canvas, title, from, width):
 	var origin = Vector2(KINGDOMS[title].x, KINGDOMS[title].z)
 	var ground = Rect2(origin - Vector2(KINGDOM_SIZE, KINGDOM_SIZE) / 2, Vector2(KINGDOM_SIZE, KINGDOM_SIZE))
 	canvas.draw_rect(Rect2(middle + (ground.position - from) * ratio, ground.size * ratio), Color("7d9a63"))
-	if title == "Solaria":
-		var land = Rect2(origin - Vector2.ONE * TERRITORY, Vector2.ONE * TERRITORY * 2)
-		canvas.draw_rect(Rect2(middle + (land.position - from) * ratio, land.size * ratio), GOLD, false, 2.0)
 
 	# Pader, kastilyo, at tore, at tore mula sa mismong harang, kaya tugma sa mundo
 	for kingdom in get_tree().get_nodes_in_group("kingdom"):
@@ -490,23 +552,27 @@ func draw_earth(canvas):
 	var hovered = kingdom_at(pointer(canvas))
 	if hovered != "":
 		canvas.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var index = 0
 	for title in KINGDOMS:
-		var spot = to_map(KINGDOMS[title], BIG)
+		index += 1
 		if zoom != 1.0:  # tuldok lang sa mini map
-			canvas.draw_circle(spot, 3.0, GOLD)
+			canvas.draw_circle(to_map(KINGDOMS[title], BIG), 3.0, GOLD)
 			continue
-		if title != hovered and not inside(title):  # maliit na kastilyo lang
-			canvas.draw_set_transform(spot.round(), 0, Vector2.ONE * 0.75)
+		var area = territory(title)
+		if area.size() < 3:
+			continue
+		var lit = title == hovered or inside(title)
+		var tint = Color.from_hsv(fmod(index * 0.618, 1.0), 0.45, 0.85, 0.75 if lit else 0.45)
+		canvas.draw_colored_polygon(area, tint)
+		area.append(area[0])
+		canvas.draw_polyline(area, Color.WHITE if title == hovered else BORDER, 2.0 if title == hovered else 1.0, true)
+	if zoom == 1.0:
+		for title in KINGDOMS:
+			canvas.draw_set_transform(to_map(KINGDOMS[title], BIG).round(), 0, Vector2.ONE * 0.75)
 			canvas.draw_rect(Rect2(-7, -3, 14, 9), GOLD)
 			for x in [-7, -2, 3]:
 				canvas.draw_rect(Rect2(x, -8, 4, 5), GOLD)
-			canvas.draw_set_transform(Vector2.ZERO)
-			continue
-		var area = territory(title)
-		canvas.draw_colored_polygon(area, Color(GOLD, 0.45 if title == hovered else 0.2))
-		area.append(area[0])
-		canvas.draw_polyline(area, Color.WHITE if title == hovered else GOLD, 2.0, true)
-		draw_castle(canvas, spot)
+		canvas.draw_set_transform(Vector2.ZERO)
 	# Pangalan ng naka-hover o kinaroroonan lang, para hindi magpatong-patong
 	for title in KINGDOMS:
 		if title == hovered or inside(title):
@@ -527,8 +593,6 @@ func draw_kingdom(canvas, title):
 	canvas.draw_rect(Rect2(0, 0, BIG, BIG), Color("4d7f50"))
 	canvas.draw_rect(Rect2(middle - Vector2(half, half), Vector2(half, half) * 2), Color("7d9a63"))
 	if title == "Solaria":
-		var edge = Vector2.ONE * TERRITORY * ratio
-		canvas.draw_rect(Rect2(middle - edge, edge * 2), GOLD, false, 2.0)
 		if zoom == 1.0:
 			for area in AREAS:
 				canvas.draw_set_transform(middle + area[0] * AREA_AT * ratio, area[2])
