@@ -6,6 +6,7 @@ const TOWN = preload("res://town.gd")
 const FLIGHT = preload("res://flight.gd")
 const REACH = 4.0
 const SEEN = 400.0
+const NPC_SEEN = 150.0
 const SPEED = 80.0
 const MOUNT_TIME = 4.0
 const ARRIVE_TIME = 3.0
@@ -60,6 +61,7 @@ static func flat(point):
 func _ready():
 	stops = all_stops()
 	build_obstacles()
+	build_graph()
 	for title in stops:
 		var stop = stops[title]
 		var npc = NPC.new()
@@ -68,11 +70,13 @@ func _ready():
 		add_child(npc)
 		npc.place(flat(stop.spot))
 		for mesh in npc.find_children("*", "GeometryInstance3D", true, false):
-			mesh.visibility_range_end = SEEN
+			mesh.visibility_range_end = NPC_SEEN
+		for label in [npc.tag, npc.bubble]:
+			label.visibility_range_end = 60.0  # malapit lang ang pangalan
 		masters[title] = npc
 		add_stable(title)
 
-	make_horse(mount)
+	make_mount()
 	mount.visible = false
 	add_child(mount)
 	add_child(camera)
@@ -104,55 +108,97 @@ func build_obstacles():
 	for stop in stops.values():
 		obstacles.append(Rect2(stop.stable - Vector2(8, 8), Vector2(16, 16)))
 
-func add_box(parent, size, at, color):
-	var key = [size, color]
-	if not meshes.has(key):
-		var mesh = BoxMesh.new()
-		mesh.size = size
-		var material = StandardMaterial3D.new()
-		material.albedo_color = Color(color)
-		material.emission_enabled = true
-		material.emission = Color(color) * 0.4
-		mesh.material = material
-		meshes[key] = mesh
-	var part = MeshInstance3D.new()
-	part.mesh = meshes[key]
-	part.position = at
-	part.visibility_range_end = SEEN
-	parent.add_child(part)
-
 # Kuwadra: apat na poste, bubong, dayami, at nakaparadang kabayo
 func add_stable(title):
 	var stop = stops[title]
 	var middle = flat(stop.stable)
+	var parts = []
 	for x in [-6.8, 6.8]:
 		for z in [-6.8, 6.8]:
-			add_box(self, Vector3(0.5, 5, 0.5), middle + Vector3(x, 2.5, z), "4a3020")
-	add_box(self, Vector3(15, 0.4, 15), middle + Vector3(0, 5.2, 0), "8a3b32")
-	add_box(self, Vector3(2.5, 1, 2.5), middle - flat(stop.out) * 4.5 + Vector3(0, 0.5, 0), "d9b84a")
-	var horse = Node3D.new()
-	horse.position = middle
+			parts.append([Vector3(0.5, 5, 0.5), Vector3(x, 2.5, z), "4a3020"])
+	parts.append([Vector3(15, 0.4, 15), Vector3(0, 5.2, 0), "8a3b32"])
+	parts.append([Vector3(2.5, 1, 2.5), -flat(stop.out) * 4.5 + Vector3(0, 0.5, 0), "d9b84a"])
+	add_merged(parts, middle)
+	var horse = add_merged(horse_parts(), middle)
 	horse.rotation.y = atan2(stop.out.x, stop.out.y)
-	add_child(horse)
-	make_horse(horse)
 	parked[title] = horse
 
-# Ang apat na paa ay ibinabalik para maigalaw habang tumatakbo
-func make_horse(parent):
-	add_box(parent, Vector3(0.8, 0.7, 2.0), Vector3(0, 1.0, 0), "7a4a24")
-	add_box(parent, Vector3(0.45, 0.9, 0.5), Vector3(0, 1.6, 1.0), "7a4a24")  # leeg
-	add_box(parent, Vector3(0.4, 0.4, 0.8), Vector3(0, 2.05, 1.3), "7a4a24")  # ulo
-	add_box(parent, Vector3(0.2, 0.8, 0.2), Vector3(0, 0.9, -1.15), "3a2412")  # buntot
-	var four = []
+# Pinagsasama ang mga kahon sa iisang mesh (isang surface bawat kulay) para kaunti ang draw call
+func add_merged(parts, at):
+	var key = parts.hash()
+	if not meshes.has(key):
+		var tools = {}
+		for part in parts:
+			var box = BoxMesh.new()
+			box.size = part[0]
+			if not tools.has(part[2]):
+				tools[part[2]] = SurfaceTool.new()
+			tools[part[2]].append_from(box, 0, Transform3D(Basis(), part[1]))
+		var mesh = ArrayMesh.new()
+		for color in tools:
+			tools[color].set_material(paint(color))
+			tools[color].commit(mesh)
+		meshes[key] = mesh
+	var node = MeshInstance3D.new()
+	node.mesh = meshes[key]
+	node.position = at
+	node.visibility_range_end = SEEN
+	add_child(node)
+	return node
+
+func paint(color):
+	var material = StandardMaterial3D.new()
+	material.albedo_color = Color(color)
+	material.emission_enabled = true
+	material.emission = Color(color) * 0.4
+	return material
+
+func horse_parts():
+	var parts = [
+		[Vector3(0.8, 0.7, 2.0), Vector3(0, 1.0, 0), "7a4a24"],
+		[Vector3(0.45, 0.9, 0.5), Vector3(0, 1.6, 1.0), "7a4a24"],  # leeg
+		[Vector3(0.4, 0.4, 0.8), Vector3(0, 2.05, 1.3), "7a4a24"],  # ulo
+		[Vector3(0.2, 0.8, 0.2), Vector3(0, 0.9, -1.15), "3a2412"],  # buntot
+	]
 	for x in [-0.3, 0.3]:
 		for z in [-0.8, 0.8]:
-			var hip = Node3D.new()
-			hip.position = Vector3(x, 0.8, z)
-			parent.add_child(hip)
-			add_box(hip, Vector3(0.2, 0.8, 0.2), Vector3(0, -0.4, 0), "3a2412")
-			four.append(hip)
-	if parent == mount:
-		legs = four
+			parts.append([Vector3(0.2, 0.8, 0.2), Vector3(x, 0.4, z), "3a2412"])
+	return parts
+
+# Ang sinasakyang kabayo: hiwalay ang apat na paa para maigalaw habang tumatakbo
+func make_mount():
+	var parts = horse_parts()
+	for part in parts.slice(0, 4):
+		add_box(mount, part[0], part[1], part[2])
+	for part in parts.slice(4):
+		var hip = Node3D.new()
+		hip.position = part[1] + Vector3(0, 0.4, 0)
+		mount.add_child(hip)
+		add_box(hip, part[0], Vector3(0, -0.4, 0), part[2])
+		legs.append(hip)
+
+func add_box(parent, size, at, color):
+	var mesh = BoxMesh.new()
+	mesh.size = size
+	mesh.material = paint(color)
+	var part = MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = at
+	parent.add_child(part)
+
+# Ang graph ng mga kanto ay isang beses lang binubuo, para walang hinto pagpindot ng Go
+var star = AStar2D.new()
+
+func build_graph():
+	for rect in obstacles:
+		var box = rect.grow(4.0)
+		for corner in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
+			if not obstacles.any(func(other): return other.grow(1.5).has_point(corner)):
+				var id = star.get_point_count()
+				star.add_point(id, corner)
+				for other in id:
+					if not blocked(corner, star.get_point_position(other)):
+						star.connect_points(id, other)
 
 func blocked(a, b):
 	for rect in obstacles:
@@ -169,19 +215,18 @@ func blocked(a, b):
 
 # Pinakamaikling daan na umiikot sa mga kanto ng harang
 func route(a, b):
-	var star = AStar2D.new()
-	var points = [a, b]
-	for rect in obstacles:
-		var box = rect.grow(4.0)
-		for corner in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
-			if not obstacles.any(func(other): return other.grow(1.5).has_point(corner)):
-				points.append(corner)
-	for i in points.size():
-		star.add_point(i, points[i])
-		for j in i:
-			if not blocked(points[i], points[j]):
-				star.connect_points(i, j)
-	return star.get_point_path(0, 1)
+	var first = star.get_point_count()
+	var ends = [a, b]
+	for i in 2:
+		var id = first + i
+		star.add_point(id, ends[i])
+		for other in id:
+			if not blocked(ends[i], star.get_point_position(other)):
+				star.connect_points(id, other)
+	var found = star.get_point_path(first, first + 1)
+	star.remove_point(first)
+	star.remove_point(first + 1)
+	return found
 
 func _unhandled_input(event):
 	if near != "" and not flying and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:

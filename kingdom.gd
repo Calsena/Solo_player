@@ -73,6 +73,8 @@ func batch(key, top, bottom, height, material, at):
 		mesh.top_radius = top
 		mesh.bottom_radius = bottom
 		mesh.height = height
+		mesh.radial_segments = 24  # sapat na bilog; 64 ang default at nagpapabagal
+		mesh.rings = 0
 		batches[key] = [mesh, material, []]
 	batches[key][2].append(at)
 
