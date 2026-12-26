@@ -2,6 +2,7 @@ extends Node3D
 
 # Flight path at stable sa kanan ng bawat gate at ng pinto ng kastilyo (tanaw mula sa harap)
 const NPC = preload("res://npc.gd")
+const TOWN = preload("res://town.gd")
 const GATE_AT = 5000.0  # layo ng gate mula sa gitna
 const ALONG = 35.0  # layo pakanan mula sa gitna ng gate
 const OUT = 30.0  # layo palabas mula sa pader
@@ -10,6 +11,9 @@ const HEIGHT = 100.0  # mas mataas sa mga tore
 const REACH = 4.0
 const KEEP = Rect2(-210, -288, 420, 240)  # sakop ng kastilyo (X, Z), tugma sa kingdom.gd
 const OVER_KEEP = 260.0  # lipad sa ibabaw ng kastilyo (210 m ang taas nito)
+const KEEP_TOWERS = [Vector2(-240, -78), Vector2(240, -78)]  # dalawang tore ng kastilyo
+const TOWER_AREA = 75.0
+const OVER_TOWERS = 400.0  # 381 m ang dulo ng bubong
 const SEEN = 400.0  # layo na iginuguhit pa ang stable at Tagalipad
 # [totoong segundo, oras ng eksena]: tig-45 segundo ang pagsakay at pagbaba
 const BOARD = [[0, 0.0], [6, 1.5], [12, 3.0], [16, 3.8], [22, 4.8], [26, 5.6], [45, 7.0]]
@@ -45,7 +49,16 @@ var panel = PanelContainer.new()
 var list = VBoxContainer.new()
 var time = 0.0
 
+# Lahat ng puwedeng liparan: mga gate, kastilyo, at malalaking building
+static func places():
+	return GATES.keys() + TOWN.BUILDINGS.keys()
+
+static func side_of(title):
+	return GATES[title] if GATES.has(title) else TOWN.facing(title)
+
 static func spot(title):
+	if TOWN.BUILDINGS.has(title):
+		return TOWN.flight_spot(title)
 	if title == "Castle":
 		return CASTLE
 	var side = GATES[title]
@@ -53,7 +66,7 @@ static func spot(title):
 	return Vector3(at.x, 0, at.y)
 
 func _ready():
-	for title in GATES:
+	for title in places():
 		var npc = NPC.new()
 		npc.title = "Tagalipad (%s)" % title
 		npc.robe = Color("2b5c8a")
@@ -102,11 +115,11 @@ func _ready():
 	layer.add_child(panel)
 
 static func right_of(title):
-	var side = GATES[title]
+	var side = side_of(title)
 	return Vector3(side.y, 0, -side.x)
 
 static func out_of(title):
-	return Vector3(GATES[title].x, 0, GATES[title].y)
+	return Vector3(side_of(title).x, 0, side_of(title).y)
 
 static func stable(title):
 	return spot(title) + right_of(title) * 11.0
@@ -181,7 +194,7 @@ func _unhandled_input(event):
 func show_places():
 	for child in list.get_children():
 		child.queue_free()
-	for title in GATES:
+	for title in places():
 		if title != near:
 			var button = Button.new()
 			button.text = "Lumipad: " + title
@@ -245,7 +258,7 @@ func _process(delta):
 			land(delta)
 		return
 	var found = ""
-	for title in GATES:
+	for title in places():
 		if spot(title).distance_to(player.position) <= REACH:
 			found = title
 	if found != near:
@@ -355,6 +368,9 @@ func cruise(delta):
 	# Umaakyat lalo kapag papalapit o nasa ibabaw ng kastilyo
 	var gap = at.distance_to(at.clamp(KEEP.position, KEEP.end))
 	height = maxf(height, OVER_KEEP - gap * 4.0)
+	for tower in KEEP_TOWERS:
+		if Geometry2D.segment_intersects_circle(begin, goal, tower, TOWER_AREA) != -1:
+			height = maxf(height, OVER_TOWERS - maxf(at.distance_to(tower) - TOWER_AREA, 0.0) * 4.0)
 	dragon.position = Vector3(at.x, height, at.y)
 	if at != goal:
 		turn(Vector3(goal.x - at.x, 0, goal.y - at.y), delta)

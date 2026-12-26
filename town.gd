@@ -15,6 +15,15 @@ const GOODS = {
 # presyo kapag ibinenta sa Trading Shop
 const SELL = {"Red Potion": 8, "Knife": 80, "Sword": 240, "Iron Shield": 200, "Iron Helm": 180, "Cotton Shirt": 60,
 	"Leather Vest": 160, "Boots": 100, "Leather Gloves": 80, "Leather Belt": 80, "Ring of Power": 160, "Ring of Life": 160, "Ring of Mana": 160, "Mana Earring": 200}
+# Malalaking sangay sa loob ng kingdom (X, Z), mga 1.5 hanggang 2.5 km mula sa gitna, malayo sa mga daan
+const BUILDINGS = {
+	"Herbs Shop": Vector2(-900, -1400), "Potion Shop": Vector2(900, -1400), "Meat Shop": Vector2(-1800, -800),
+	"Blacksmith": Vector2(1800, -800), "Clothing Shop": Vector2(-2100, 800), "Enchantment Shop": Vector2(2100, 800),
+	"Trading Shop": Vector2(-1500, 1600), "Gacha Shop": Vector2(1500, 1600), "Mount Shop": Vector2(-700, 2100),
+	"Pasugalan": Vector2(700, 2100), "Black Market": Vector2(-600, -2300),
+}
+const BUILDING = Vector3(60, 30, 45)  # lapad, taas, lalim
+const FAR = 1500.0  # layo na iginuguhit pa ang building
 # [item, tsansa sa 100]
 const PRIZES = [["Red Potion", 50], ["Cotton Shirt", 20], ["Boots", 12], ["Sword", 10], ["Ring of Power", 6], ["Guardian Angel", 2]]
 
@@ -31,12 +40,25 @@ var list = VBoxContainer.new()
 var horse = Node3D.new()
 var meshes = {}
 
+# Ang harapan ng building ay nakaharap sa hilaga o timog, papunta sa gitnang daan
+static func facing(title):
+	return Vector2(0, -signf(BUILDINGS[title].y))
+
+# Puwesto ng Tagalipad: sa harap ng building, pakanan ng pinto
+static func flight_spot(title):
+	var side = facing(title)
+	var at = BUILDINGS[title] + side * (BUILDING.z / 2 + 20.0) + Vector2(side.y, -side.x) * 12.0
+	return Vector3(at.x, 0, at.y)
+
 func _ready():
 	add_box(self, Vector3(6, 0.06, 80), Vector3(0, 0.03, 40), "9c7a4f")
 	add_box(self, Vector3(24, 0.05, 150), Vector3(0, 0.01, 90), "8d8a82")  # plaza
 	for i in SHOPS.size():
 		var side = -1 if i % 2 == 0 else 1
 		add_shop(SHOPS[i], Vector3(side * 18, 0, 30 + (i / 2) * 22), side)
+
+	for title in BUILDINGS:
+		add_building(title)
 
 	# Training Grounds: bakod sa paligid ng dating training dummy
 	for i in 11:
@@ -64,7 +86,7 @@ func _ready():
 	panel.add_child(list)
 	layer.add_child(panel)
 
-func add_box(parent, size, at, color):
+func add_box(parent, size, at, color, seen = SEEN):
 	var key = [size, color]
 	if not meshes.has(key):
 		var mesh = BoxMesh.new()
@@ -78,7 +100,7 @@ func add_box(parent, size, at, color):
 	var part = MeshInstance3D.new()
 	part.mesh = meshes[key]
 	part.position = at
-	part.visibility_range_end = SEEN
+	part.visibility_range_end = seen
 	parent.add_child(part)
 
 # Bukas sa harap (gilid ng daan): pader sa likod, apat na poste, bubong, at mesa
@@ -99,6 +121,32 @@ func add_shop(title, at, side):
 	sign.visibility_range_end = 120.0
 	add_child(sign)
 	add_person(title, "Tindero" if title != "Pasugalan" else "Bangkero", at)
+
+# Malaking building: katawan, bubong, pinto, mga bintana, karatula, at tindero sa harap
+func add_building(title):
+	var roof = "2b2b30" if title == "Black Market" else ("5a189a" if title == "Pasugalan" else "8a3b32")
+	var middle = Vector3(BUILDINGS[title].x, 0, BUILDINGS[title].y)
+	var out = Vector3(0, 0, facing(title).y)
+	var front = middle + out * (BUILDING.z / 2)
+	add_box(self, BUILDING, middle + Vector3(0, BUILDING.y / 2, 0), "c9b08a", FAR)
+	add_box(self, Vector3(BUILDING.x + 4, 6, BUILDING.z + 4), middle + Vector3(0, BUILDING.y + 3, 0), roof, FAR)
+	add_box(self, Vector3(8, 10, 0.4), front + out * 0.2 + Vector3(0, 5, 0), "4a3020", FAR)
+	for x in [-22, -11, 11, 22]:
+		for y in [9, 21]:
+			add_box(self, Vector3(5, 6, 0.4), front + out * 0.2 + Vector3(x, y, 0), "5b7c99", FAR)
+	var sign = Label3D.new()
+	sign.text = title
+	sign.position = middle + Vector3(0, BUILDING.y + 14, 0)
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.font_size = 256
+	sign.pixel_size = 0.03
+	sign.outline_size = 48
+	sign.visibility_range_end = FAR
+	add_child(sign)
+	add_person(title, "Tindero" if title != "Pasugalan" else "Bangkero", front + out * 3.0)
+	# Harang sa paglalakad (at lalabas din sa mapa)
+	var size = Vector2(BUILDING.x, BUILDING.z)
+	$"../Kingdom1".boxes.append(Rect2(BUILDINGS[title] - size / 2, size).grow(0.5))
 
 func add_person(shop, title, at):
 	var npc = NPC.new()

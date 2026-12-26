@@ -657,7 +657,7 @@ func draw_villages(canvas, from, middle, ratio):
 	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
 		ring.append(middle + (corner * VILLAGE.AT - from) * ratio)
 	canvas.draw_polyline(ring, road, 2.0)
-	for title in FLIGHT.GATES:
+	for title in FLIGHT.places():
 		var spot = FLIGHT.spot(title)
 		var point = middle + (Vector2(spot.x, spot.z) - from) * ratio
 		if Rect2(0, 0, BIG, BIG).has_point(point):
