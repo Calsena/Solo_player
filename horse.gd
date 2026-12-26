@@ -1,0 +1,355 @@
+extends Node3D
+
+# Kabayo mula sa palengke papunta sa sariling building at pabalik: tumatakbo sa lupa, Go o Cancel lang
+const NPC = preload("res://npc.gd")
+const TOWN = preload("res://town.gd")
+const FLIGHT = preload("res://flight.gd")
+const REACH = 4.0
+const SEEN = 400.0
+const SPEED = 80.0
+const MOUNT_TIME = 4.0
+const ARRIVE_TIME = 3.0
+
+@onready var player = $"../Player"
+@onready var stats = $"../Player/Stats"
+@onready var look = $"../Player/Look"
+@onready var rest = $"../Player/Rest"
+
+var stops = {}  # pangalan -> {spot, stable, pad, out, to}
+var obstacles = []  # Rect2 na iniikutan ng kabayo
+var masters = {}
+var parked = {}
+var near = ""
+var flying = false  # totoo habang nakasakay (para sa save)
+var landing = Vector3.ZERO
+var from = ""
+var path = PackedVector2Array()
+var phase = ""  # "mount", "ride", "arrive"
+var t = 0.0
+var speed = 0.0
+var orbit = 0.0  # ikot ng camera sa paligid ng kabayo
+var mount = Node3D.new()
+var legs = []
+var camera = Camera3D.new()
+var old_camera = null
+var caption = Label.new()
+var hint = Label.new()
+var panel = PanelContainer.new()
+var list = VBoxContainer.new()
+var meshes = {}
+
+# Dalawang dulo ng bawat tindahan: ang dating puwesto sa palengke at ang building nito
+static func all_stops():
+	var result = {}
+	for shop in TOWN.SHOPS:
+		var market = TOWN.STALL + shop
+		var at = TOWN.stall_position(market)
+		var out = TOWN.stall_facing(market)
+		var side = Vector2(out.y, -out.x)
+		result[market] = {"stable": at, "out": out, "spot": at + out * 8.5 + side * 5.0, "pad": at + out * 14.0, "to": shop}
+		# Sa building: kabilang gilid ng pinto, hiwalay sa dragon
+		out = TOWN.facing(shop)
+		side = Vector2(out.y, -out.x)
+		at = TOWN.BUILDINGS[shop] - side * 25.0 + out * 38.5
+		result[shop] = {"stable": at, "out": out, "spot": at + out * 10.0 + side * 5.0, "pad": at + out * 14.0, "to": market}
+	return result
+
+static func flat(point):
+	return Vector3(point.x, 0, point.y)
+
+func _ready():
+	stops = all_stops()
+	build_obstacles()
+	for title in stops:
+		var stop = stops[title]
+		var npc = NPC.new()
+		npc.title = "Kutsero (%s)" % title
+		npc.robe = Color("7a4a24")
+		add_child(npc)
+		npc.place(flat(stop.spot))
+		for mesh in npc.find_children("*", "GeometryInstance3D", true, false):
+			mesh.visibility_range_end = SEEN
+		masters[title] = npc
+		add_stable(title)
+
+	make_horse(mount)
+	mount.visible = false
+	add_child(mount)
+	add_child(camera)
+
+	var layer = CanvasLayer.new()
+	add_child(layer)
+	caption.anchor_right = 1.0
+	caption.anchor_top = 0.82
+	caption.anchor_bottom = 0.89
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.add_theme_font_size_override("font_size", 22)
+	for label in [caption, hint]:
+		label.add_theme_constant_override("outline_size", 8)
+		label.add_theme_color_override("font_outline_color", Color.BLACK)
+		layer.add_child(label)
+	hint.position = Vector2(20, 20)
+	panel.position = Vector2(20, 60)
+	panel.visible = false
+	panel.add_child(list)
+	layer.add_child(panel)
+
+func build_obstacles():
+	obstacles.append(Rect2(-295, -288, 590, 264))  # kastilyo at mga tore nito
+	obstacles.append(Rect2(16, -3, 21, 22))  # bakod ng Training Grounds
+	for title in TOWN.BUILDINGS:
+		obstacles.append(Rect2(TOWN.BUILDINGS[title] - Vector2(32, 25), Vector2(64, 50)))
+		var dragon = FLIGHT.stable(title)
+		obstacles.append(Rect2(Vector2(dragon.x, dragon.z) - Vector2(8, 8), Vector2(16, 16)))
+	for stop in stops.values():
+		obstacles.append(Rect2(stop.stable - Vector2(8, 8), Vector2(16, 16)))
+
+func add_box(parent, size, at, color):
+	var key = [size, color]
+	if not meshes.has(key):
+		var mesh = BoxMesh.new()
+		mesh.size = size
+		var material = StandardMaterial3D.new()
+		material.albedo_color = Color(color)
+		material.emission_enabled = true
+		material.emission = Color(color) * 0.4
+		mesh.material = material
+		meshes[key] = mesh
+	var part = MeshInstance3D.new()
+	part.mesh = meshes[key]
+	part.position = at
+	part.visibility_range_end = SEEN
+	parent.add_child(part)
+
+# Kuwadra: apat na poste, bubong, dayami, at nakaparadang kabayo
+func add_stable(title):
+	var stop = stops[title]
+	var middle = flat(stop.stable)
+	for x in [-6.8, 6.8]:
+		for z in [-6.8, 6.8]:
+			add_box(self, Vector3(0.5, 5, 0.5), middle + Vector3(x, 2.5, z), "4a3020")
+	add_box(self, Vector3(15, 0.4, 15), middle + Vector3(0, 5.2, 0), "8a3b32")
+	add_box(self, Vector3(2.5, 1, 2.5), middle - flat(stop.out) * 4.5 + Vector3(0, 0.5, 0), "d9b84a")
+	var horse = Node3D.new()
+	horse.position = middle
+	horse.rotation.y = atan2(stop.out.x, stop.out.y)
+	add_child(horse)
+	make_horse(horse)
+	parked[title] = horse
+
+# Ang apat na paa ay ibinabalik para maigalaw habang tumatakbo
+func make_horse(parent):
+	add_box(parent, Vector3(0.8, 0.7, 2.0), Vector3(0, 1.0, 0), "7a4a24")
+	add_box(parent, Vector3(0.45, 0.9, 0.5), Vector3(0, 1.6, 1.0), "7a4a24")  # leeg
+	add_box(parent, Vector3(0.4, 0.4, 0.8), Vector3(0, 2.05, 1.3), "7a4a24")  # ulo
+	add_box(parent, Vector3(0.2, 0.8, 0.2), Vector3(0, 0.9, -1.15), "3a2412")  # buntot
+	var four = []
+	for x in [-0.3, 0.3]:
+		for z in [-0.8, 0.8]:
+			var hip = Node3D.new()
+			hip.position = Vector3(x, 0.8, z)
+			parent.add_child(hip)
+			add_box(hip, Vector3(0.2, 0.8, 0.2), Vector3(0, -0.4, 0), "3a2412")
+			four.append(hip)
+	if parent == mount:
+		legs = four
+
+func blocked(a, b):
+	for rect in obstacles:
+		var box = rect.grow(1.5)
+		if not Rect2(a, Vector2.ZERO).expand(b).grow(0.1).intersects(box):
+			continue  # malayo sa linya
+		if box.has_point(a) or box.has_point(b):
+			return true
+		var corners = [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]
+		for i in 4:
+			if Geometry2D.segment_intersects_segment(a, b, corners[i], corners[(i + 1) % 4]) != null:
+				return true
+	return false
+
+# Pinakamaikling daan na umiikot sa mga kanto ng harang
+func route(a, b):
+	var star = AStar2D.new()
+	var points = [a, b]
+	for rect in obstacles:
+		var box = rect.grow(4.0)
+		for corner in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
+			if not obstacles.any(func(other): return other.grow(1.5).has_point(corner)):
+				points.append(corner)
+	for i in points.size():
+		star.add_point(i, points[i])
+		for j in i:
+			if not blocked(points[i], points[j]):
+				star.connect_points(i, j)
+	return star.get_point_path(0, 1)
+
+func _unhandled_input(event):
+	if near != "" and not flying and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+		panel.visible = not panel.visible
+		if panel.visible:
+			show_choice()
+
+func show_choice():
+	for child in list.get_children():
+		list.remove_child(child)
+		child.queue_free()
+	var title = Label.new()
+	title.text = "Papunta sa: " + stops[near].to
+	list.add_child(title)
+	for row in [["Go", go], ["Cancel", panel.hide]]:
+		var button = Button.new()
+		button.text = row[0]
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(row[1])
+		list.add_child(button)
+
+func go():
+	panel.visible = false
+	from = near
+	var to = stops[from].to
+	path = route(stops[from].pad, stops[to].pad)
+	if path.is_empty():
+		return
+	flying = true
+	landing = flat(stops[to].pad)
+	hint.text = ""
+	stats.riding = false
+	rest.set_process_unhandled_input(false)
+	player.marker.visible = false
+	player.set_process(false)
+	player.set_process_unhandled_input(false)
+	quiet(true)
+	old_camera = get_viewport().get_camera_3d()
+	camera.position = old_camera.global_position
+	camera.make_current()
+	parked[from].visible = false
+	mount.visible = true
+	mount.position = flat(stops[from].stable)
+	mount.rotation.y = parked[from].rotation.y
+	orbit = 0.0
+	speed = 0.0
+	enter("mount")
+
+# Walang ibang prompt habang nasa biyahe
+func quiet(on):
+	var flight = get_node_or_null("../Flight")
+	if flight != null:
+		flight.set_process(not on)
+		flight.hint.visible = not on
+		flight.panel.visible = false
+	var town = get_node_or_null("../Town")
+	if town != null:
+		town.hint.visible = not on
+		town.panel.visible = false
+
+func enter(next):
+	phase = next
+	t = 0.0
+
+func _input(event):
+	if phase == "":
+		return
+	if event is InputEventMouseMotion:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			orbit -= event.relative.x * 0.005
+			get_viewport().set_input_as_handled()
+	elif event is InputEventKey or event is InputEventMouseButton:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
+			skip()
+		get_viewport().set_input_as_handled()
+
+func skip():
+	finish()
+
+func seat():
+	return mount.position + Vector3(0, 1.3, 0)
+
+func sit():
+	rest.set_sitting(true)
+	player.position = seat()
+	player.target = player.position
+	player.rotation.y = mount.rotation.y
+	look.rotation.y = 0.0
+
+func view(at, target, delta):
+	camera.position = camera.position.lerp(at, 1.0 - exp(-6.0 * delta))
+	camera.look_at(target)
+
+func _process(delta):
+	if phase == "":
+		var found = ""
+		for title in stops:
+			if flat(stops[title].spot).distance_to(player.position) <= REACH:
+				found = title
+		if found != near:
+			near = found
+			panel.visible = false
+		if near != "":
+			masters[near].face(player.position)
+		hint.text = "" if near == "" else "E: kabayo papuntang %s" % stops[near].to
+		return
+	t += delta
+	var forward = Vector3(sin(mount.rotation.y), 0, cos(mount.rotation.y))
+	var side = Vector3(forward.z, 0, -forward.x)
+	if phase == "mount":
+		# Inilalabas ang kabayo mula sa kuwadra, tapos sasakay
+		mount.position = flat(stops[from].stable).lerp(flat(stops[from].pad), smoothstep(0.0, 2.0, t))
+		if t >= 2.0:
+			sit()
+		caption.text = "\"Sakay na!\""
+		view(mount.position + side * 7.0 + forward * 3.0 + Vector3(0, 2.5, 0), mount.position + Vector3(0, 1.5, 0), delta)
+		if t >= MOUNT_TIME:
+			enter("ride")
+	elif phase == "ride":
+		ride(delta)
+		var back = -forward.rotated(Vector3.UP, orbit)
+		view(mount.position + back * 9.0 + Vector3(0, 4.5, 0), mount.position + Vector3(0, 2.0, 0), delta * 1.5)
+		caption.text = "Space: laktawan"
+		if path.is_empty():
+			enter("arrive")
+	else:
+		var out = flat(stops[stops[from].to].out)
+		caption.text = "\"Narito na tayo sa %s.\"" % stops[from].to
+		view(landing + out * 16.0 + Vector3(9, 8, 0), landing - out * 10.0 + Vector3(0, 6, 0), delta)
+		sit()
+		if t >= ARRIVE_TIME:
+			finish()
+
+func ride(delta):
+	speed = move_toward(speed, SPEED, 40.0 * delta)
+	var at = Vector2(mount.position.x, mount.position.z)
+	var step = speed * delta
+	while step > 0.0 and not path.is_empty():
+		var gap = at.distance_to(path[0])
+		if gap > 0.01:
+			var direction = path[0] - at
+			mount.rotation.y = lerp_angle(mount.rotation.y, atan2(direction.x, direction.y), 1.0 - exp(-8.0 * delta))
+		at = at.move_toward(path[0], step)
+		step -= gap
+		if at == path[0]:
+			path.remove_at(0)
+	mount.position = flat(at)
+	for i in legs.size():
+		legs[i].rotation.x = sin(t * 14.0 + (0.0 if i in [0, 3] else PI)) * 0.6
+	sit()
+
+func finish():
+	var to = stops[from].to
+	phase = ""
+	flying = false
+	caption.text = ""
+	path = PackedVector2Array()
+	mount.visible = false
+	parked[from].visible = true
+	quiet(false)
+	rest.set_sitting(false)
+	rest.set_process_unhandled_input(true)
+	player.position = landing
+	player.target = landing
+	var out = stops[to].out
+	player.rotation.y = 0.0
+	look.rotation.y = atan2(-out.x, -out.y)  # nakaharap sa pupuntahan
+	player.set_process(true)
+	player.set_process_unhandled_input(true)
+	if old_camera != null:
+		old_camera.make_current()

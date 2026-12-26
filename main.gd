@@ -12,6 +12,7 @@ const CAMPS = 10
 const TOWN = preload("res://town.gd")
 const FLIGHT = preload("res://flight.gd")
 const BOSS = preload("res://boss.gd")
+const HORSE = preload("res://horse.gd")
 const VILLAGE = preload("res://village.gd")
 const DEPTH = [150.0, 2000.0]  # pinakamalapit at pinakamalayong camp mula sa pader
 const SEED = 2026  # palitan para sa ibang ayos; iisa ang puwesto tuwing bubuksan ang laro
@@ -45,6 +46,9 @@ func _ready():
 	var flight = FLIGHT.new()
 	flight.name = "Flight"
 	add_child.call_deferred(flight)
+	var ride = HORSE.new()
+	ride.name = "Ride"
+	add_child.call_deferred(ride)
 	for group in GROUPS:
 		var boss = group.get("boss", false)
 		for i in 1 if boss else CAMPS:

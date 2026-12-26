@@ -40,7 +40,9 @@ func save_game():
 	file.set_value("bag", "equipment", bag.equipment)
 	# Kapag lumilipad, ang bababaan ang ise-save para hindi maiwan sa ere
 	var flight = get_node_or_null("../Flight")
-	file.set_value("player", "position", flight.landing if flight != null and flight.flying else player.position)
+	var ride = get_node_or_null("../Ride")
+	var at = flight.landing if flight != null and flight.flying else player.position
+	file.set_value("player", "position", ride.landing if ride != null and ride.flying else at)
 
 	var text = file.encode_to_text()
 	if text == last_saved:

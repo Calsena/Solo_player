@@ -19,6 +19,7 @@ const ZOOM_STEP = 1.4
 const TERRITORY = 8000.0  # mula sa gitna ng Solaria hanggang hangganan (16 x 16 km)
 const VILLAGE = preload("res://village.gd")
 const FLIGHT = preload("res://flight.gd")
+const HORSE = preload("res://horse.gd")
 const AREA_AT = 7400.0  # layo ng pangalan ng lugar mula sa gitna
 # [gilid, pangalan, ikot ng teksto]
 const AREAS = [
@@ -657,8 +658,9 @@ func draw_villages(canvas, from, middle, ratio):
 	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
 		ring.append(middle + (corner * VILLAGE.AT - from) * ratio)
 	canvas.draw_polyline(ring, road, 2.0)
-	for title in FLIGHT.places():
-		var spot = FLIGHT.spot(title)
+	var spots = FLIGHT.places().map(FLIGHT.spot)
+	spots.append_array(HORSE.all_stops().values().map(func(stop): return HORSE.flat(stop.spot)))
+	for spot in spots:
 		var point = middle + (Vector2(spot.x, spot.z) - from) * ratio
 		if Rect2(0, 0, BIG, BIG).has_point(point):
 			draw_spot(canvas, point, 6.0, Color.BLACK)
