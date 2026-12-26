@@ -49,6 +49,10 @@ func _unhandled_input(event):
 
 # Pinakamalapit na kalaban na abot ng skill
 func nearest(reach):
+	# Unahin ang naka-target (left o right click) kung abot
+	var picked = $"../Target".selected
+	if picked != null and is_instance_valid(picked) and picked.alive() and player.position.distance_to(picked.position) <= reach:
+		return picked
 	var best = null
 	for enemy in get_tree().get_nodes_in_group("target"):
 		var distance = player.position.distance_to(enemy.position)

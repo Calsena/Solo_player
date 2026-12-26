@@ -1,6 +1,7 @@
 extends Node3D
 
 const MAP_SIZE = 1000000.0  # kapareho ng laki ng Earth sa main.tscn
+const BODY_STEP = 0.5  # pinakamahabang hakbang bago i-check ang harang
 
 var target = Vector3.ZERO
 var marker = Node3D.new()
@@ -72,7 +73,7 @@ func move_to(point):
 	time = 0.0
 
 func _process(delta):
-	position = position.move_toward(target, $Stats.derived()["MOVE SPD"] * delta)
+	walk($Stats.derived()["MOVE SPD"] * delta)
 
 	time += delta
 	arrow.position.y = 0.3 + sin(time * 5.0) * 0.25
@@ -80,4 +81,46 @@ func _process(delta):
 	circle.scale = Vector3(size, 1, size)
 
 	if position.is_equal_approx(target):
+		marker.visible = false
+
+# Paunti-unting hakbang para hindi tumagos sa pader kahit mabilis
+func walk(step):
+	unstuck()
+	var start = position
+	var left = step
+	while left > 0.0 and position != target:
+		position = collide(position, position.move_toward(target, min(left, BODY_STEP)))
+		left -= BODY_STEP
+	# Nakaharang nang tuluyan: tumigil na
+	if position.distance_to(start) < step * 0.05:
+		target = position
+		marker.visible = false
+
+func collide(from, to):
+	for kingdom in get_tree().get_nodes_in_group("kingdom"):
+		var origin = Vector2(kingdom.position.x, kingdom.position.z)
+		var here = Vector2(from.x, from.z) - origin
+		var next = Vector2(to.x, to.z) - origin
+		if maxf(absf(next.x), absf(next.y)) > kingdom.HALF + 20.0:
+			continue  # lampas sa pader: walang haharang dito
+		if not kingdom.solid(next):
+			continue
+		var free = kingdom.push_out(next)
+		var moved = Vector3(free.x + origin.x, to.y, free.y + origin.y)
+		if kingdom.solid(Vector2(moved.x, moved.z) - origin):  # i-check ulit matapos ma-round
+			return from  # sulok: manatili
+		return moved
+	return to
+
+# Kapag naipit sa loob ng tore o pader (hal. lumang save), ilabas agad
+func unstuck():
+	for kingdom in get_tree().get_nodes_in_group("kingdom"):
+		var origin = Vector2(kingdom.position.x, kingdom.position.z)
+		var here = Vector2(position.x, position.z) - origin
+		if not kingdom.solid(here):
+			continue
+		for i in 4:  # baka mapunta sa katabing harang
+			here = kingdom.push_out(here)
+		position = Vector3(here.x + origin.x, position.y, here.y + origin.y)
+		target = position
 		marker.visible = false
