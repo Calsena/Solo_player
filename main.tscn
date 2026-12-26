@@ -17,7 +17,6 @@
 [ext_resource type="Script" uid="uid://ce4rujbrmny54" path="res://focus.gd" id="15_focus"]
 [ext_resource type="Script" uid="uid://dj5vf5jp7c8i7" path="res://kingdom.gd" id="16_kingdom"]
 [ext_resource type="Script" uid="uid://daird285tklhp" path="res://dummy.gd" id="17_dummy"]
-[ext_resource type="Script" uid="uid://ctpvmk5o0iv1c" path="res://monster.gd" id="18_monster"]
 [ext_resource type="Script" uid="uid://c86ym2cwpvai4" path="res://combat.gd" id="19_combat"]
 [ext_resource type="Script" uid="uid://brpkpb3v2xyup" path="res://kingdoms.gd" id="20_kingdoms"]
 [ext_resource type="Script" uid="uid://dovqqi3bltkkj" path="res://portal.gd" id="21_portal"]
@@ -90,9 +89,6 @@ script = ExtResource("15_focus")
 
 [node name="Dummy" type="Node3D" parent="." unique_id=543473517]
 script = ExtResource("17_dummy")
-
-[node name="Monster" type="Node3D" parent="." unique_id=1039174840]
-script = ExtResource("18_monster")
 
 [node name="Combat" type="Node" parent="." unique_id=2101020647]
 script = ExtResource("19_combat")

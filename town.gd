@@ -15,13 +15,14 @@ const GOODS = {
 # presyo kapag ibinenta sa Trading Shop
 const SELL = {"Red Potion": 8, "Knife": 80, "Sword": 240, "Iron Shield": 200, "Iron Helm": 180, "Cotton Shirt": 60,
 	"Leather Vest": 160, "Boots": 100, "Leather Gloves": 80, "Leather Belt": 80, "Ring of Power": 160, "Ring of Life": 160, "Ring of Mana": 160, "Mana Earring": 200}
-# Malalaking sangay sa loob ng kingdom (X, Z), mga 1.5 hanggang 2.5 km mula sa gitna, malayo sa mga daan
+# Malalaking sangay na nakakalat sa buong kingdom (X, Z), malayo sa mga daan papuntang gate
 const BUILDINGS = {
-	"Herbs Shop": Vector2(-900, -1400), "Potion Shop": Vector2(900, -1400), "Meat Shop": Vector2(-1800, -800),
-	"Blacksmith": Vector2(1800, -800), "Clothing Shop": Vector2(-2100, 800), "Enchantment Shop": Vector2(2100, 800),
-	"Trading Shop": Vector2(-1500, 1600), "Gacha Shop": Vector2(1500, 1600), "Mount Shop": Vector2(-700, 2100),
-	"Pasugalan": Vector2(700, 2100), "Black Market": Vector2(-600, -2300),
+	"Herbs Shop": Vector2(-1200, -3800), "Potion Shop": Vector2(2600, -3200), "Meat Shop": Vector2(-1600, -1200),
+	"Blacksmith": Vector2(3900, -900), "Clothing Shop": Vector2(-4000, 1100), "Enchantment Shop": Vector2(1700, 1400),
+	"Trading Shop": Vector2(-1800, 2700), "Gacha Shop": Vector2(3800, 2500), "Mount Shop": Vector2(-3500, 4000),
+	"Pasugalan": Vector2(1400, 3900), "Black Market": Vector2(-4100, -4000),
 }
+const STALL = "Palengke: "  # pangalan ng stable sa dating puwesto ng tindahan
 const BUILDING = Vector3(60, 30, 45)  # lapad, taas, lalim
 const FAR = 1500.0  # layo na iginuguhit pa ang building
 # [item, tsansa sa 100]
@@ -50,13 +51,20 @@ static func flight_spot(title):
 	var at = BUILDINGS[title] + side * (BUILDING.z / 2 + 20.0) + Vector2(side.y, -side.x) * 12.0
 	return Vector3(at.x, 0, at.y)
 
+# Dating puwesto ng mga tindahan sa magkabilang gilid ng daan: stable na papunta sa building
+static func stall_names():
+	return SHOPS.map(func(shop): return STALL + shop)
+
+static func stall_position(title):
+	var i = SHOPS.find(title.trim_prefix(STALL))
+	return Vector2((-1 if i % 2 == 0 else 1) * 18, 30 + (i / 2) * 22)
+
+static func stall_facing(title):
+	return Vector2(-signf(stall_position(title).x), 0)
+
 func _ready():
 	add_box(self, Vector3(6, 0.06, 80), Vector3(0, 0.03, 40), "9c7a4f")
 	add_box(self, Vector3(24, 0.05, 150), Vector3(0, 0.01, 90), "8d8a82")  # plaza
-	for i in SHOPS.size():
-		var side = -1 if i % 2 == 0 else 1
-		add_shop(SHOPS[i], Vector3(side * 18, 0, 30 + (i / 2) * 22), side)
-
 	for title in BUILDINGS:
 		add_building(title)
 
@@ -102,25 +110,6 @@ func add_box(parent, size, at, color, seen = SEEN):
 	part.position = at
 	part.visibility_range_end = seen
 	parent.add_child(part)
-
-# Bukas sa harap (gilid ng daan): pader sa likod, apat na poste, bubong, at mesa
-func add_shop(title, at, side):
-	var roof = "2b2b30" if title == "Black Market" else ("5a189a" if title == "Pasugalan" else "8a3b32")
-	add_box(self, Vector3(0.3, 4, 10), at + Vector3(side * 4, 2, 0), "c9b08a")
-	for x in [-4, 4]:
-		for z in [-5, 5]:
-			add_box(self, Vector3(0.4, 4, 0.4), at + Vector3(x, 2, z), "4a3020")
-	add_box(self, Vector3(9, 0.4, 11), at + Vector3(0, 4.2, 0), roof)
-	add_box(self, Vector3(0.8, 1, 5), at + Vector3(-side * 2, 0.5, 0), "6b4a2f")
-	var sign = Label3D.new()
-	sign.text = title
-	sign.position = at + Vector3(0, 5.4, 0)
-	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sign.font_size = 96
-	sign.outline_size = 24
-	sign.visibility_range_end = 120.0
-	add_child(sign)
-	add_person(title, "Tindero" if title != "Pasugalan" else "Bangkero", at)
 
 # Malaking building: katawan, bubong, pinto, mga bintana, karatula, at tindero sa harap
 func add_building(title):

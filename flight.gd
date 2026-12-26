@@ -51,12 +51,30 @@ var time = 0.0
 
 # Lahat ng puwedeng liparan: mga gate, kastilyo, at malalaking building
 static func places():
-	return GATES.keys() + TOWN.BUILDINGS.keys()
+	return GATES.keys() + TOWN.BUILDINGS.keys() + TOWN.stall_names()
+
+static func is_stall(title):
+	return title.begins_with(TOWN.STALL)
+
+# Saan puwedeng lumipad mula rito: ang palengke ay sa sarili nitong building lang
+static func destinations(here):
+	if is_stall(here):
+		return [here.trim_prefix(TOWN.STALL)]
+	var list_of = GATES.keys() + TOWN.BUILDINGS.keys()
+	if TOWN.BUILDINGS.has(here):
+		list_of.append(TOWN.STALL + here)  # pabalik sa palengke
+	list_of.erase(here)
+	return list_of
 
 static func side_of(title):
+	if is_stall(title):
+		return TOWN.stall_facing(title)
 	return GATES[title] if GATES.has(title) else TOWN.facing(title)
 
 static func spot(title):
+	if is_stall(title):  # sa harap ng stable, gilid ng daan
+		var center = stable(title)
+		return center + out_of(title) * 8.5 + right_of(title) * 5.0
 	if TOWN.BUILDINGS.has(title):
 		return TOWN.flight_spot(title)
 	if title == "Castle":
@@ -122,10 +140,15 @@ static func out_of(title):
 	return Vector3(side_of(title).x, 0, side_of(title).y)
 
 static func stable(title):
+	if is_stall(title):
+		var at = TOWN.stall_position(title)
+		return Vector3(at.x, 0, at.y)
 	return spot(title) + right_of(title) * 11.0
 
 # Kung saan sumasakay at bumababa
 static func pad(title):
+	if is_stall(title):
+		return stable(title) + out_of(title) * 14.0
 	return spot(title) + right_of(title) * 2.0 + out_of(title) * 14.0  # labas ng bubong ng stable
 
 # Bubong sa apat na poste, pader sa likod, dayami, at nakaparadang dragon
@@ -194,13 +217,12 @@ func _unhandled_input(event):
 func show_places():
 	for child in list.get_children():
 		child.queue_free()
-	for title in places():
-		if title != near:
-			var button = Button.new()
-			button.text = "Lumipad: " + title
-			button.focus_mode = Control.FOCUS_NONE
-			button.pressed.connect(fly.bind(title))
-			list.add_child(button)
+	for title in destinations(near):
+		var button = Button.new()
+		button.text = "Lumipad: " + title
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(fly.bind(title))
+		list.add_child(button)
 
 func fly(title):
 	panel.visible = false
