@@ -5,6 +5,7 @@ const KINGDOMS = preload("res://world_map.gd").KINGDOMS
 const OFFSET = Vector3(-90, 0, 4940)  # sa kaliwa ng gate sa timog, sa loob ng pader
 const HEIGHT = 15.0  # taas ng gitna ng portal
 const BITS = 90  # bilang ng particles
+const SEEN = 16000.0  # abot ng buong kingdom (10 km); lampas dito ay nakatago ang portal
 
 @onready var player = $"../Player"
 @onready var look = $"../Player/Look"
@@ -229,19 +230,22 @@ func castle_icon():
 	return ImageTexture.create_from_image(image)
 
 func _process(delta):
-	for swirl in swirls:
-		swirl.rotate_y(delta * 1.5)
 	# Laging nakaharap sa camera, at lumalaki kapag malayo para tanaw pa rin
-	for stand in portals:
+	clock += delta
+	var each = waves.size() / portals.size()  # bilang ng singsing bawat portal
+	for i in portals.size():
+		var stand = portals[i]
 		var away = camera.global_position - stand.position
 		var distance = Vector2(away.x, away.z).length()
-		if distance < camera.far:
-			stand.rotation.y = atan2(away.x, away.z)
-			stand.scale = Vector3.ONE * clampf(sqrt(distance / 200.0), 1.0, 6.0)
-	clock += delta
-	for wave in waves:
-		var size = 1.0 - fposmod(clock * 0.3 + wave[1], 1.0)
-		wave[0].scale = Vector3(size, 1, size)
+		stand.visible = distance < SEEN
+		if not stand.visible:
+			continue  # portal ng malayong kingdom: huwag i-animate para hindi mag-lag
+		stand.rotation.y = atan2(away.x, away.z)
+		stand.scale = Vector3.ONE * clampf(sqrt(distance / 200.0), 1.0, 6.0)
+		swirls[i].rotate_y(delta * 1.5)
+		for wave in waves.slice(i * each, (i + 1) * each):
+			var size = 1.0 - fposmod(clock * 0.3 + wave[1], 1.0)
+			wave[0].scale = Vector3(size, 1, size)
 	for ritual in rituals:
 		ritual.visible = camera.global_position.distance_to(ritual.position) < 800.0
 	if busy:

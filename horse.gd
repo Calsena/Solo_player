@@ -3,6 +3,7 @@ extends Node3D
 # Kabayo mula sa palengke papunta sa sariling building at pabalik: tumatakbo sa lupa, Go o Cancel lang
 const NPC = preload("res://npc.gd")
 const TOWN = preload("res://town.gd")
+const PLAZA = preload("res://plaza.gd")
 const FLIGHT = preload("res://flight.gd")
 const REACH = 4.0
 const SEEN = 400.0
@@ -47,12 +48,13 @@ static func all_stops():
 		var at = TOWN.stall_position(market)
 		var out = TOWN.stall_facing(market)
 		var side = Vector2(out.y, -out.x)
-		result[market] = {"stable": at, "out": out, "spot": at + out * 8.5 + side * 5.0, "pad": at + out * 14.0, "to": shop}
+		var big = TOWN.STALL_SCALE
+		result[market] = {"stable": at, "out": out, "spot": at + out * 8.5 * big + side * 5.0 * big, "pad": at + out * 14.0 * big, "to": shop, "scale": big}
 		# Sa building: kabilang gilid ng pinto, hiwalay sa dragon
 		out = TOWN.facing(shop)
 		side = Vector2(out.y, -out.x)
-		at = TOWN.BUILDINGS[shop] - side * 25.0 + out * 38.5
-		result[shop] = {"stable": at, "out": out, "spot": at + out * 10.0 + side * 5.0, "pad": at + out * 14.0, "to": market}
+		at = TOWN.BUILDINGS[shop] - side * 25.0 + out * (TOWN.BUILDING.z / 2 + 16.0)
+		result[shop] = {"stable": at, "out": out, "spot": at + out * 10.0 + side * 5.0, "pad": at + out * 14.0, "to": market, "scale": 1.0}
 	return result
 
 static func flat(point):
@@ -99,26 +101,47 @@ func _ready():
 	layer.add_child(panel)
 
 func build_obstacles():
-	obstacles.append(Rect2(-295, -288, 590, 264))  # kastilyo at mga tore nito
+	obstacles.append(Rect2(-445, -448, 890, 424))  # kastilyo at mga tore nito
+	obstacles.append(PLAZA.BLOCK)  # higanteng fountain
 	obstacles.append(Rect2(16, -3, 21, 22))  # bakod ng Training Grounds
 	for title in TOWN.BUILDINGS:
-		obstacles.append(Rect2(TOWN.BUILDINGS[title] - Vector2(32, 25), Vector2(64, 50)))
+		var half = Vector2(TOWN.BUILDING.x, TOWN.BUILDING.z) / 2 + Vector2(4, 4)
+		obstacles.append(Rect2(TOWN.BUILDINGS[title] - half, half * 2))
 		var dragon = FLIGHT.stable(title)
 		obstacles.append(Rect2(Vector2(dragon.x, dragon.z) - Vector2(8, 8), Vector2(16, 16)))
 	for stop in stops.values():
-		obstacles.append(Rect2(stop.stable - Vector2(8, 8), Vector2(16, 16)))
+		var half = Vector2(8, 8) * stop.scale
+		obstacles.append(Rect2(stop.stable - half, half * 2))
 
 # Kuwadra: apat na poste, bubong, dayami, at nakaparadang kabayo
 func add_stable(title):
 	var stop = stops[title]
 	var middle = flat(stop.stable)
 	var parts = []
+	var big = stop.scale
 	for x in [-6.8, 6.8]:
 		for z in [-6.8, 6.8]:
-			parts.append([Vector3(0.5, 5, 0.5), Vector3(x, 2.5, z), "4a3020"])
-	parts.append([Vector3(15, 0.4, 15), Vector3(0, 5.2, 0), "8a3b32"])
-	parts.append([Vector3(2.5, 1, 2.5), -flat(stop.out) * 4.5 + Vector3(0, 0.5, 0), "d9b84a"])
-	add_merged(parts, middle)
+			parts.append([Vector3(0.5, 5, 0.5) * big, Vector3(x, 2.5, z) * big, "4a3020"])
+	parts.append([Vector3(15, 0.4, 15) * big, Vector3(0, 5.2, 0) * big, "8a3b32"])
+	var back = -flat(stop.out)
+	parts.append([Vector3(2.5, 1, 2.5) * big, back * 4.5 * big + Vector3(0, 0.5 * big, 0), "d9b84a"])
+	var range_end = SEEN
+	if big > 1.0:
+		# Establishment sa palengke: pader sa likod at pangalan ng tindahan sa bubong
+		var wide = Vector3(absf(back.z), 0, absf(back.x))  # direksyon ng pader
+		var wall = wide * 13.6 + Vector3(absf(back.x), 0, absf(back.z)) * 0.4 + Vector3(0, 5, 0)
+		parts.append([wall * big, (back * 6.8 + Vector3(0, 2.5, 0)) * big, "c9b08a"])
+		range_end = PLAZA.SEEN
+		var sign = Label3D.new()
+		sign.text = stop.to
+		sign.position = middle + Vector3(0, 7.5 * big, 0)
+		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign.font_size = 128
+		sign.pixel_size = 0.03
+		sign.outline_size = 32
+		sign.visibility_range_end = range_end
+		add_child(sign)
+	add_merged(parts, middle).visibility_range_end = range_end
 	var horse = add_merged(horse_parts(), middle)
 	horse.rotation.y = atan2(stop.out.x, stop.out.y)
 	parked[title] = horse

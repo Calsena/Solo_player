@@ -5,7 +5,7 @@ const HALF = 5000.0  # kalahati ng lapad ng kingdom (10 km)
 const GATE = 40.0  # lapad ng daanan ng bawat gate
 const WALL_HEIGHT = 40.0
 const WALL_WIDTH = 10.0
-const CASTLE_SCALE = 10.0  # laki ng kastilyo kumpara sa dati (420 x 210 x 240 m)
+const CASTLE_SCALE = 15.0  # laki ng kastilyo kumpara sa dati (630 x 315 x 360 m)
 const CASTLE_FRONT = -48.0  # Z ng harapan ng kastilyo; paatras (hilaga) lang ito lumalaki
 const BODY = 0.5  # kapal ng katawan ng player
 const GAP_OUT = 0.1  # sapat kahit sa malayong kingdom (bumababa ang katumpakan ng posisyon)
@@ -19,6 +19,7 @@ var glass = make_color(Color(0.6, 0.6, 0.6, 0.2))  # aninag kapag nakaharang
 
 var boxes = []  # Rect2 (X, Z) ng pader at kastilyo, lokal sa kingdom
 var towers = []  # [gitna (X, Z), radius]
+var pools = []  # [gitna (X, Z), radius] ng fountain: bilog na harang, hindi tore
 var batches = {}  # magkakaparehong parte ng tore -> [mesh, material, mga puwesto]
 
 func _ready():
@@ -44,10 +45,66 @@ func _ready():
 	# Kastilyo
 	var keep = Vector3(42, 21, 24) * CASTLE_SCALE
 	add_box(keep, Vector3(0, keep.y / 2, CASTLE_FRONT - keep.z / 2), stone)
-	add_box(Vector3(40, 60, 0.6), Vector3(0, 30, CASTLE_FRONT + 0.15), wood)  # pinto (hindi abot ang stable sa kanan)
+	add_box(Vector3(40, 90, 0.6), Vector3(0, 45, CASTLE_FRONT + 0.15), wood)  # pinto (hindi abot ang stable sa kanan)
 	for side in [-1, 1]:
 		add_tower(Vector3(side * 24 * CASTLE_SCALE, 0, CASTLE_FRONT - 3 * CASTLE_SCALE), 5.4 * CASTLE_SCALE, 30.0 * CASTLE_SCALE)
+		# Tore sa likurang kanto
+		add_tower(Vector3(side * 24 * CASTLE_SCALE, 0, CASTLE_FRONT - keep.z + 3 * CASTLE_SCALE), 5.4 * CASTLE_SCALE, 30.0 * CASTLE_SCALE)
+		# Toreng bantay sa magkabilang gilid ng pinto
+		add_tower(Vector3(side * 85, 0, CASTLE_FRONT), 24.0, 360.0)
+	# Pinakamataas na tore sa ibabaw ng gitna
+	add_tower(Vector3(0, keep.y, CASTLE_FRONT - keep.z / 2), 60.0, 200.0)
 	build_batches()
+	add_soldiers()
+
+# Mga sundalong nakahanay sa magkabilang gilid ng daan papasok sa kastilyo
+func add_soldiers():
+	var multi = MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = soldier_mesh()
+	var spots = []
+	for side in [-1, 1]:
+		for x in [12.0, 18.0]:
+			for i in 5:
+				spots.append(Vector3(side * x, 0, CASTLE_FRONT + 4.0 + i * 4.5))
+		boxes.append(Rect2(minf(side * 11.4, side * 18.6), CASTLE_FRONT + 3.4, 7.2, 19.2))
+	multi.instance_count = spots.size()
+	for i in spots.size():
+		multi.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 1.8), spots[i]))  # malalaking bantay
+	var node = MultiMeshInstance3D.new()
+	node.multimesh = multi
+	node.visibility_range_end = 500.0
+	add_child(node)
+
+# Isang mesh bawat sundalo (nakaharap sa timog), isang surface bawat kulay
+func soldier_mesh():
+	var tools = {}
+	# [laki, puwesto, kulay]
+	var parts = [
+		[Vector3(0.8, 1.0, 0.5), Vector3(0, 1.45, 0), "8a1c1c"],  # katawan
+		[Vector3(0.6, 0.5, 0.52), Vector3(0, 1.65, 0.02), "a9b0b8"],  # baluti
+		[Vector3(0.55, 0.5, 0.5), Vector3(0, 2.2, 0), "e0ac69"],  # ulo
+		[Vector3(0.65, 0.3, 0.6), Vector3(0, 2.55, 0), "a9b0b8"],  # helmet
+		[Vector3(0.12, 0.35, 0.4), Vector3(0, 2.87, 0), "c1121f"],  # plumahe
+		[Vector3(0.1, 3.6, 0.1), Vector3(0.62, 1.8, 0.2), "4a3020"],  # sibat
+		[Vector3(0.2, 0.45, 0.08), Vector3(0.62, 3.8, 0.2), "d8dde3"],  # talim
+		[Vector3(0.15, 1.1, 0.8), Vector3(-0.52, 1.4, 0.15), "f2c94c"],  # kalasag
+	]
+	for x in [-0.2, 0.2]:
+		parts.append([Vector3(0.3, 0.95, 0.32), Vector3(x, 0.48, 0), "2b2b30"])  # binti
+	for x in [-0.51, 0.51]:
+		parts.append([Vector3(0.22, 0.85, 0.24), Vector3(x, 1.5, 0), "8a1c1c"])  # braso
+	for part in parts:
+		var box = BoxMesh.new()
+		box.size = part[0]
+		if not tools.has(part[2]):
+			tools[part[2]] = SurfaceTool.new()
+		tools[part[2]].append_from(box, 0, Transform3D(Basis(), part[1]))
+	var mesh = ArrayMesh.new()
+	for color in tools:
+		tools[color].set_material(make_color(Color(color)))
+		tools[color].commit(mesh)
+	return mesh
 
 func add_wall_tower(at):
 	add_tower(at, 12.0, 60.0)
@@ -125,7 +182,7 @@ func push_out(point):
 				point.y = box.position.y - GAP_OUT
 			else:
 				point.y = box.end.y + GAP_OUT
-	for tower in towers:
+	for tower in towers + pools:
 		if point.distance_to(tower[0]) < tower[1]:
 			point = tower[0] + (point - tower[0]).normalized() * (tower[1] + GAP_OUT)
 	return point
@@ -134,7 +191,7 @@ func solid(point):
 	for box in boxes:
 		if box.has_point(point):
 			return true
-	for tower in towers:
+	for tower in towers + pools:
 		if point.distance_to(tower[0]) < tower[1]:
 			return true
 	return false

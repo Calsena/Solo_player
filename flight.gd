@@ -9,11 +9,15 @@ const OUT = 30.0  # layo palabas mula sa pader
 const SPEED = 250.0
 const HEIGHT = 100.0  # mas mataas sa mga tore
 const REACH = 4.0
-const KEEP = Rect2(-210, -288, 420, 240)  # sakop ng kastilyo (X, Z), tugma sa kingdom.gd
-const OVER_KEEP = 260.0  # lipad sa ibabaw ng kastilyo (210 m ang taas nito)
-const KEEP_TOWERS = [Vector2(-240, -78), Vector2(240, -78)]  # dalawang tore ng kastilyo
-const TOWER_AREA = 75.0
-const OVER_TOWERS = 400.0  # 381 m ang dulo ng bubong
+const KEEP = Rect2(-315, -408, 630, 360)  # sakop ng kastilyo (X, Z), tugma sa kingdom.gd
+const OVER_KEEP = 370.0  # lipad sa ibabaw ng kastilyo (315 m ang taas nito)
+# Mga tore ng kastilyo: [gitna (X, Z), lawak na iniiwasan, taas ng lipad sa ibabaw]
+const KEEP_TOWERS = [
+	[Vector2(-360, -93), 115.0, 600.0], [Vector2(360, -93), 115.0, 600.0],
+	[Vector2(-360, -363), 115.0, 600.0], [Vector2(360, -363), 115.0, 600.0],
+	[Vector2(-85, -48), 45.0, 420.0], [Vector2(85, -48), 45.0, 420.0],
+	[Vector2(0, -228), 90.0, 630.0],
+]
 const SEEN = 400.0  # layo na iginuguhit pa ang stable at Tagalipad
 # [totoong segundo, oras ng eksena]: tig-30 segundo ang pagsakay at pagbaba
 const BOARD = [[0, 0.0], [4, 1.5], [8, 3.0], [11, 3.8], [15, 4.8], [17, 5.6], [30, 7.0]]
@@ -372,10 +376,10 @@ func cruise(delta):
 	var height = minf(HEIGHT, minf(31.5 + at.distance_to(begin) * 2.0, 60.0 + at.distance_to(goal) * 2.0))
 	# Umaakyat lalo kapag papalapit o nasa ibabaw ng kastilyo
 	var gap = at.distance_to(at.clamp(KEEP.position, KEEP.end))
-	height = maxf(height, OVER_KEEP - gap * 4.0)
+	height = maxf(height, OVER_KEEP - gap * 6.0)
 	for tower in KEEP_TOWERS:
-		if Geometry2D.segment_intersects_circle(begin, goal, tower, TOWER_AREA) != -1:
-			height = maxf(height, OVER_TOWERS - maxf(at.distance_to(tower) - TOWER_AREA, 0.0) * 4.0)
+		if Geometry2D.segment_intersects_circle(begin, goal, tower[0], tower[1]) != -1:
+			height = maxf(height, tower[2] - maxf(at.distance_to(tower[0]) - tower[1], 0.0) * 6.0)
 	dragon.position = Vector3(at.x, height, at.y)
 	if at != goal:
 		turn(Vector3(goal.x - at.x, 0, goal.y - at.y), delta)

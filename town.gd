@@ -2,6 +2,7 @@ extends Node3D
 
 # Bayan ng Solaria: mga establishment sa magkabilang gilid ng daan sa loob ng pader
 const NPC = preload("res://npc.gd")
+const PLAZA = preload("res://plaza.gd")
 const REACH = 6.5
 const SEEN = 400.0
 const SHOPS = ["Herbs Shop", "Potion Shop", "Meat Shop", "Blacksmith", "Clothing Shop", "Enchantment Shop",
@@ -23,8 +24,9 @@ const BUILDINGS = {
 	"Pasugalan": Vector2(1400, 3900), "Black Market": Vector2(-4100, -4000),
 }
 const STALL = "Palengke: "  # pangalan ng stable sa dating puwesto ng tindahan
-const BUILDING = Vector3(60, 30, 45)  # lapad, taas, lalim
+const BUILDING = Vector3(120, 60, 90)  # lapad, taas, lalim
 const FAR = 1500.0  # layo na iginuguhit pa ang building
+const STALL_SCALE = 2.5  # laki ng mga establishment sa palengke
 # [item, tsansa sa 100]
 const PRIZES = [["Red Potion", 50], ["Cotton Shirt", 20], ["Boots", 12], ["Sword", 10], ["Ring of Power", 6], ["Guardian Angel", 2]]
 
@@ -51,20 +53,20 @@ static func flight_spot(title):
 	var at = BUILDINGS[title] + side * (BUILDING.z / 2 + 20.0) + Vector2(side.y, -side.x) * 12.0
 	return Vector3(at.x, 0, at.y)
 
-# Dating puwesto ng mga tindahan sa magkabilang gilid ng daan: stable na papunta sa building
+# Palengke sa magkabilang gilid ng plaza: stable na papunta sa building
 static func stall_names():
 	return SHOPS.map(func(shop): return STALL + shop)
 
 static func stall_position(title):
 	var i = SHOPS.find(title.trim_prefix(STALL))
-	return Vector2((-1 if i % 2 == 0 else 1) * 18, 30 + (i / 2) * 22)
+	return Vector2((-1 if i % 2 == 0 else 1) * 275, 70 + (i / 2) * 85)
 
 static func stall_facing(title):
 	return Vector2(-signf(stall_position(title).x), 0)
 
 func _ready():
 	add_box(self, Vector3(6, 0.06, 80), Vector3(0, 0.03, 40), "9c7a4f")
-	add_box(self, Vector3(24, 0.05, 150), Vector3(0, 0.01, 90), "8d8a82")  # plaza
+	add_child(PLAZA.new())
 	for title in BUILDINGS:
 		add_building(title)
 
@@ -118,14 +120,14 @@ func add_building(title):
 	var out = Vector3(0, 0, facing(title).y)
 	var front = middle + out * (BUILDING.z / 2)
 	add_box(self, BUILDING, middle + Vector3(0, BUILDING.y / 2, 0), "c9b08a", FAR)
-	add_box(self, Vector3(BUILDING.x + 4, 6, BUILDING.z + 4), middle + Vector3(0, BUILDING.y + 3, 0), roof, FAR)
-	add_box(self, Vector3(8, 10, 0.4), front + out * 0.2 + Vector3(0, 5, 0), "4a3020", FAR)
-	for x in [-22, -11, 11, 22]:
-		for y in [9, 21]:
-			add_box(self, Vector3(5, 6, 0.4), front + out * 0.2 + Vector3(x, y, 0), "5b7c99", FAR)
+	add_box(self, Vector3(BUILDING.x + 8, 12, BUILDING.z + 8), middle + Vector3(0, BUILDING.y + 6, 0), roof, FAR)
+	add_box(self, Vector3(16, 20, 0.4), front + out * 0.2 + Vector3(0, 10, 0), "4a3020", FAR)
+	for x in [-44, -22, 22, 44]:
+		for y in [18, 42]:
+			add_box(self, Vector3(10, 12, 0.4), front + out * 0.2 + Vector3(x, y, 0), "5b7c99", FAR)
 	var sign = Label3D.new()
 	sign.text = title
-	sign.position = middle + Vector3(0, BUILDING.y + 14, 0)
+	sign.position = middle + Vector3(0, BUILDING.y + 24, 0)
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sign.font_size = 256
 	sign.pixel_size = 0.03

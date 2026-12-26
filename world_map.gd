@@ -427,6 +427,9 @@ func draw_area(canvas, title, from, width):
 			if view.intersects(wall):
 				var size = (wall.size * ratio).max(Vector2(3, 3))  # kita pa rin kahit naka-zoom out
 				canvas.draw_rect(Rect2(middle + (wall.position - from) * ratio, size), Color("d8d4c8"))
+		for pool in kingdom.pools:
+			if view.grow(pool[1]).has_point(pool[0] + base):
+				draw_spot(canvas, middle + (pool[0] + base - from) * ratio, maxf(pool[1] * ratio, 2.5), Color("3fa7d6"))
 		for tower in kingdom.towers:
 			if view.grow(tower[1]).has_point(tower[0] + base):
 				draw_spot(canvas, middle + (tower[0] + base - from) * ratio, maxf(tower[1] * ratio, 2.5), Color("8a3b32"))
