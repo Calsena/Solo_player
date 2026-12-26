@@ -9,7 +9,7 @@ var items = {
 	"Cotton Shirt": 1, "Leather Vest": 1, "Traveler Cape": 1, "Boots": 1,
 	"Life Necklace": 1, "Mana Earring": 6,
 	"Fire Aura": 1, "Holy Aura": 1, "Music Aura": 1, "Marriage Vow": 1, "Angel Wings": 1, "Demon Wings": 1,
-	"Fire Elemental": 1, "Water Elemental": 1, "Earth Elemental": 1, "Wind Elemental": 1,
+	"Fire Elemental": 0, "Water Elemental": 0, "Earth Elemental": 0, "Wind Elemental": 0,
 	"Guardian Angel": 1, "Leather Gloves": 1, "Face Mask": 1, "Leather Belt": 1,
 	"Dragon Slayer": 1, "Guardian Chosen": 1, "Arcane Sage": 1,
 	"Dragon Tattoo": 1, "Wolf Tattoo": 1, "Phoenix Tattoo": 1, "Serpent Tattoo": 1,

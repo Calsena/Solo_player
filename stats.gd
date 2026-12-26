@@ -4,6 +4,8 @@ signal changed
 
 var player_name = "Novice"
 var level = 1
+var gold = 0
+var pity = 0  # patay sa Elemental Lord na walang drop
 var experience = 0
 var points = 5
 var attributes = {"STR": 1, "AGI": 1, "VIT": 1, "INT": 1, "DEX": 1, "LUK": 1}

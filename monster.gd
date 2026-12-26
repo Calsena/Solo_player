@@ -2,6 +2,7 @@ extends "res://dummy.gd"
 
 # Fire Slime: humahabol, umaatake, nagbibigay ng EXP, at muling lumilitaw
 const CRIT = 15.0
+const VILLAGE = preload("res://village.gd")
 const SIGHT = 8.0  # layo bago humabol
 
 # Default ay Fire Slime; pinapalitan ng main.gd para sa ibang monster
@@ -86,6 +87,7 @@ func take(damage):
 		angry = false
 		respawn = respawn_time
 		poisoned = 0
+		stats.gold += maxi(int(EXP / 5), 1)
 		stats.add_exp(EXP)
 
 func _process(delta):
@@ -110,6 +112,9 @@ func _process(delta):
 		goal = HOME
 		angry = false
 	var hostile = angry or not passive
+	if VILLAGE.safe(player.position):  # ligtas sa nayon, gamot din sa lason
+		hostile = false
+		poisoned = 0
 	if distance <= 2.0 and hostile:
 		if wait <= 0:
 			wait = 1.5
@@ -147,7 +152,7 @@ func attack():
 		return
 	var damage = reduce(ATK, now["M.DEF" if magic else "P.DEF"], 0)
 	if magic:
-		damage = maxi(roundi(damage * (1.0 - now["FIRE RES"] / 100.0)), 1)
+		damage = maxi(roundi(damage * (1.0 - now.get(element.to_upper() + " RES", 0) / 100.0)), 1)
 	var crit = randf() * 100.0 < CRIT - now["CRIT RES"]
 	if crit:
 		damage = roundi(damage * 1.5)

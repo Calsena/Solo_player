@@ -8,14 +8,23 @@ const WINDOW = preload("res://ui_window.gd")
 const SMALL = 160.0  # laki ng mapa sa screen (pixel)
 const BIG = 400.0
 const LOCAL = 600.0  # lawak (metro) ng naka-zoom na mini map na sumusunod sa player
-const NEAR_WALL = 2200.0  # hanggang ganito sa labas ng pader, kingdom pa rin ang mapa
+const NEAR_WALL = 3000.0  # hanggang ganito sa labas ng pader, kingdom pa rin ang mapa
 const KINGDOM_SIZE = preload("res://kingdom.gd").HALF * 2  # lapad ng kingdom sa mundo
-const MARGIN = 1.45  # sobrang tanaw sa paligid ng kingdom sa sarili nitong mapa
+const MARGIN = 1.7  # sobrang tanaw sa paligid ng kingdom sa sarili nitong mapa
 const SIDE_AWAY = 1000.0  # layo mula sa pader ng gitna ng view sa labas ng Solaria
 const GATE_SPAN = 3000.0  # lawak (metro) ng view na iyon
 const DRAG = 6.0  # pixel na galaw bago ituring na paghila at hindi click
 const MIN_SPAN = 300.0  # pinakamalapit na zoom
 const ZOOM_STEP = 1.4
+const TERRITORY = 8000.0  # mula sa gitna ng Solaria hanggang hangganan (16 x 16 km)
+const VILLAGE = preload("res://village.gd")
+const FLIGHT = preload("res://flight.gd")
+const AREA_AT = 7400.0  # layo ng pangalan ng lugar mula sa gitna
+# [gilid, pangalan, ikot ng teksto]
+const AREAS = [
+	[Vector2(0, -1), "Kuta ng mga Orc", 0.0], [Vector2(0, 1), "Luntiang Parang", 0.0],
+	[Vector2(-1, 0), "Masukal na Gubat", -PI / 2], [Vector2(1, 0), "Libingan ng mga Kaluluwa", PI / 2],
+]
 const BORDER = Color("8a6a3a")
 const GOLD = Color("f2c94c")
 const WORLDS = {
@@ -205,8 +214,8 @@ func drag(event):
 	if span == 0.0:  # mula sa buong kingdom
 		center = origin
 		span = KINGDOM_SIZE * MARGIN
-	var reach = Vector2.ONE * (KINGDOM_SIZE / 2 + NEAR_WALL)
-	center = (center - event.relative * span / BIG).clamp(origin - reach, origin + reach)
+	center -= event.relative * span / BIG
+	clamp_view()
 
 # Metro bawat pixel ng malaking mapa ayon sa kasalukuyang view
 func world_at_point(point):
@@ -222,6 +231,16 @@ func zoom_to(point, width):
 	var target = world_at_point(point)
 	span = width
 	center = target - (point - Vector2(BIG, BIG) / 2) * width / BIG
+	clamp_view()
+
+# Hindi lalampas ang gilid ng view sa teritoryo
+func clamp_view():
+	if not KINGDOMS.has(page) or span == 0.0:
+		return
+	var origin = Vector2(KINGDOMS[page].x, KINGDOMS[page].z)
+	var limit = TERRITORY + 500.0 if page == "Solaria" else KINGDOM_SIZE * MARGIN / 2
+	var reach = Vector2.ONE * maxf(limit - span / 2, 0.0)
+	center = center.clamp(origin - reach, origin + reach)
 
 func zoom_in(point):
 	if page == "Cosmos" or page == "Earth":
@@ -333,8 +352,11 @@ func draw_area(canvas, title, from, width):
 	var origin = Vector2(KINGDOMS[title].x, KINGDOMS[title].z)
 	var ground = Rect2(origin - Vector2(KINGDOM_SIZE, KINGDOM_SIZE) / 2, Vector2(KINGDOM_SIZE, KINGDOM_SIZE))
 	canvas.draw_rect(Rect2(middle + (ground.position - from) * ratio, ground.size * ratio), Color("7d9a63"))
+	if title == "Solaria":
+		var land = Rect2(origin - Vector2.ONE * TERRITORY, Vector2.ONE * TERRITORY * 2)
+		canvas.draw_rect(Rect2(middle + (land.position - from) * ratio, land.size * ratio), GOLD, false, 2.0)
 
-	# Pader, kastilyo, at tore mula sa mismong harang, kaya tugma sa mundo
+	# Pader, kastilyo, at tore, at tore mula sa mismong harang, kaya tugma sa mundo
 	for kingdom in get_tree().get_nodes_in_group("kingdom"):
 		var base = Vector2(kingdom.position.x, kingdom.position.z)
 		for box in kingdom.boxes:
@@ -346,6 +368,8 @@ func draw_area(canvas, title, from, width):
 			if view.grow(tower[1]).has_point(tower[0] + base):
 				draw_spot(canvas, middle + (tower[0] + base - from) * ratio, maxf(tower[1] * ratio, 2.5), Color("8a3b32"))
 
+	if title == "Solaria":
+		draw_villages(canvas, from, middle, ratio)
 	var offset = $"../Portal".OFFSET
 	var gateway = origin + Vector2(offset.x, offset.z)
 	if view.has_point(gateway):
@@ -361,6 +385,10 @@ func draw_area(canvas, title, from, width):
 	else:
 		if title == "Solaria":
 			draw_zones(canvas, from, middle, ratio)
+			for area in AREAS:
+				var spot = middle + (origin + area[0] * AREA_AT - from) * ratio
+				if Rect2(0, 0, BIG, BIG).has_point(spot):
+					draw_name(canvas, spot, area[1], Color.WHITE)
 		draw_name(canvas, Vector2(middle.x, 22), title.to_upper(), GOLD)
 		draw_tip(canvas, from, middle, ratio)
 	canvas.draw_rect(Rect2(0, 0, BIG, BIG), BORDER, false, 2.0)
@@ -375,6 +403,7 @@ func draw_zones(canvas, from, middle, ratio):
 		for group in main.GROUPS:
 			var spot = main.at_side(group.side, -1400, group.label)
 			places.append([group, Vector2(spot.x, spot.z)])
+	var used = []  # puwesto ng mga naisulat na, para hindi magpatong
 	for place in places:
 		var group = place[0]
 		var at = middle + (place[1] - from) * ratio
@@ -384,6 +413,9 @@ func draw_zones(canvas, from, middle, ratio):
 		if group.get("boss", false):
 			text = "BOSS: %s Lv %d" % [group.name, group.levels[0]]
 		at.x = clampf(at.x, 62.0, BIG - 62.0)  # hindi maputol sa gilid ng mapa
+		while used.any(func(other): return absf(other.x - at.x) < 110 and absf(other.y - at.y) < 14):
+			at.y += 14
+		used.append(at)
 		draw_name(canvas, at + Vector2(0, -8), text, Color(group.dot))
 
 # Tooltip ng monster na nakatapat ang cursor sa malaking mapa
@@ -414,8 +446,12 @@ func draw_monsters(canvas, center, middle, ratio):
 			continue
 		var at = middle + (Vector2(monster.position.x, monster.position.z) - center) * ratio
 		if Rect2(0, 0, BIG, BIG).has_point(at):
-			draw_spot(canvas, at, size, Color.BLACK)
-			draw_spot(canvas, at, size * 0.75, monster.map_color)
+			var boss = monster.is_in_group("boss")
+			var grow = 1.8 if boss else 1.0
+			draw_spot(canvas, at, size * grow, Color.BLACK)
+			draw_spot(canvas, at, size * grow * 0.75, monster.map_color)
+			if boss and zoom == 1.0:
+				draw_name(canvas, at + Vector2(0, -10), monster.mob_name, monster.map_color)
 
 func draw_spot(canvas, at, radius, color):
 	canvas.draw_texture_rect(dot, Rect2(at - Vector2(radius, radius), Vector2(radius, radius) * 2), false, color)
@@ -490,6 +526,15 @@ func draw_kingdom(canvas, title):
 	var half = KINGDOM_SIZE / 2 * ratio
 	canvas.draw_rect(Rect2(0, 0, BIG, BIG), Color("4d7f50"))
 	canvas.draw_rect(Rect2(middle - Vector2(half, half), Vector2(half, half) * 2), Color("7d9a63"))
+	if title == "Solaria":
+		var edge = Vector2.ONE * TERRITORY * ratio
+		canvas.draw_rect(Rect2(middle - edge, edge * 2), GOLD, false, 2.0)
+		if zoom == 1.0:
+			for area in AREAS:
+				canvas.draw_set_transform(middle + area[0] * AREA_AT * ratio, area[2])
+				canvas.draw_string_outline(ThemeDB.fallback_font, Vector2(-100, 4), area[1], HORIZONTAL_ALIGNMENT_CENTER, 200, 12, 4, Color(0, 0, 0, 0.7))
+				canvas.draw_string(ThemeDB.fallback_font, Vector2(-100, 4), area[1], HORIZONTAL_ALIGNMENT_CENTER, 200, 12, Color.WHITE)
+			canvas.draw_set_transform(Vector2.ZERO)
 
 	# Pader na may gate sa apat na gilid, at mga tore
 	var corners = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
@@ -514,6 +559,8 @@ func draw_kingdom(canvas, title):
 	draw_castle(canvas, middle + Vector2(0, -26))
 	draw_name(canvas, middle + Vector2(0, -40), title, Color.WHITE)
 
+	if title == "Solaria":
+		draw_villages(canvas, Vector2.ZERO, middle, ratio)
 	var offset = $"../Portal".OFFSET
 	var gateway = middle + Vector2(offset.x, offset.z) * ratio + Vector2(-16, -8)  # hiwalay sa puwang ng gate
 	draw_portal(canvas, gateway)
@@ -536,6 +583,29 @@ func draw_kingdom(canvas, title):
 			draw_zones(canvas, Vector2(origin.x, origin.z), middle, ratio)
 		draw_tip(canvas, Vector2(origin.x, origin.z), middle, ratio)
 	canvas.draw_rect(Rect2(0, 0, BIG, BIG), BORDER, false, 2.0)
+
+# Mga daan at nayon ng Solaria
+func draw_villages(canvas, from, middle, ratio):
+	var road = Color("c9a26b")
+	for side in [Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1)]:
+		canvas.draw_line(middle + (side * KINGDOM_SIZE / 2 - from) * ratio, middle + (side * VILLAGE.ROAD_END - from) * ratio, road, 2.0)
+	var ring = PackedVector2Array()
+	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
+		ring.append(middle + (corner * VILLAGE.AT - from) * ratio)
+	canvas.draw_polyline(ring, road, 2.0)
+	for title in FLIGHT.GATES:
+		var spot = FLIGHT.spot(title)
+		var point = middle + (Vector2(spot.x, spot.z) - from) * ratio
+		if Rect2(0, 0, BIG, BIG).has_point(point):
+			draw_spot(canvas, point, 6.0, Color.BLACK)
+			draw_spot(canvas, point, 4.5, Color("63e0ff"))
+	for village in VILLAGE.VILLAGES:
+		var at = middle + (village.at - from) * ratio
+		if not Rect2(0, 0, BIG, BIG).has_point(at):
+			continue
+		canvas.draw_circle(at, maxf(VILLAGE.SAFE * ratio, 4.0), Color(0.95, 0.8, 0.4, 0.8))
+		if zoom == 1.0:
+			draw_name(canvas, at + (Vector2(58, 4) if village.at.x == 0 else Vector2(0, 18)), village.name, GOLD)
 
 func draw_name(canvas, at, text, color):
 	pin(canvas, at)

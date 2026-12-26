@@ -7,7 +7,7 @@ const BAD = "user://save.bad.cfg"  # kopya ng sirang save, para hindi mawala
 const INTERVAL = 1.0  # segundo
 const ITEMS = preload("res://items.gd")
 const SUMMON = preload("res://summon.gd")
-const STATS = ["level", "experience", "points", "hp", "sp"]
+const STATS = ["level", "experience", "points", "hp", "sp", "gold", "pity"]
 
 @onready var player = $"../Player"
 @onready var stats = $"../Player/Stats"
@@ -38,7 +38,9 @@ func save_game():
 	file.set_value("stats", "attributes", stats.attributes)
 	file.set_value("bag", "items", bag.items)
 	file.set_value("bag", "equipment", bag.equipment)
-	file.set_value("player", "position", player.position)
+	# Kapag lumilipad, ang bababaan ang ise-save para hindi maiwan sa ere
+	var flight = get_node_or_null("../Flight")
+	file.set_value("player", "position", flight.landing if flight != null and flight.flying else player.position)
 
 	var text = file.encode_to_text()
 	if text == last_saved:
@@ -75,7 +77,7 @@ func load_game():
 	for key in attributes:
 		if stats.attributes.has(key):
 			stats.attributes[key] = int(attributes[key])
-	for key in ["level", "experience", "points"]:
+	for key in ["level", "experience", "points", "gold", "pity"]:
 		stats.set(key, int(file.get_value("stats", key, stats.get(key))))
 	bag.update_bonus()  # bago ang HP at SP, para tama ang maximum
 	stats.hp = clampi(int(file.get_value("stats", "hp", stats.hp)), 1, stats.max_hp())

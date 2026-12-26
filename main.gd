@@ -9,6 +9,9 @@ const GATE = Vector3(0, 0, 5000)  # south gate ng Solaria
 # Mga uri sa labas ng Solaria: gilid (side), area (saklaw sa kahabaan ng pader), dami bawat camp, at level
 # Bawat uri: 10 camp sa random na puwesto, maliban sa boss
 const CAMPS = 10
+const FLIGHT = preload("res://flight.gd")
+const BOSS = preload("res://boss.gd")
+const VILLAGE = preload("res://village.gd")
 const DEPTH = [150.0, 2000.0]  # pinakamalapit at pinakamalayong camp mula sa pader
 const SEED = 2026  # palitan para sa ibang ayos; iisa ang puwesto tuwing bubuksan ang laro
 const SOUTH = Vector2(0, 1)
@@ -32,6 +35,12 @@ var random = RandomNumberGenerator.new()
 
 func _ready():
 	random.seed = SEED
+	var village = VILLAGE.new()
+	village.name = "Villages"
+	add_child.call_deferred(village)
+	var flight = FLIGHT.new()
+	flight.name = "Flight"
+	add_child.call_deferred(flight)
 	for group in GROUPS:
 		var boss = group.get("boss", false)
 		for i in 1 if boss else CAMPS:
@@ -41,6 +50,11 @@ func _ready():
 			camps.append([group, Vector2(center.x, center.z)])
 			for n in group.count:
 				spawn(group, center, 0.0 if boss else 60.0)
+	for data in BOSS.BOSSES:
+		var group = {"name": data[0], "side": data[2], "levels": [data[3], data[3]], "boss": true, "type": "Boss",
+			"passive": data[0] == "Dragon", "hp": data[4], "atk": data[5], "exp": data[6], "def": data[7],
+			"flee": 15, "speed": 5.0 if data[0] == "Dragon" else 3.0, "color": data[8], "dot": data[8]}
+		spawn(group, Vector3(data[1].x, 0, data[1].y), 0.0)
 	var targeting = TARGET.new()
 	targeting.name = "Target"
 	add_child(targeting)
@@ -59,6 +73,8 @@ func place_camp(group):
 		if group.get("mirror", false) and random.randf() < 0.5:
 			along = -along
 		var spot = at_side(group.side, random.randf_range(DEPTH[0], DEPTH[1]), along)
+		if VILLAGE.safe(spot) or VILLAGE.VILLAGES.any(func(v): return v.at.distance_to(Vector2(spot.x, spot.z)) < VILLAGE.SAFE + 100):
+			continue  # walang camp sa nayon
 		var gap = INF
 		for camp in camps:
 			gap = minf(gap, camp[1].distance_to(Vector2(spot.x, spot.z)))
@@ -68,7 +84,7 @@ func place_camp(group):
 	return best
 
 func spawn(group, center, spread):
-	var monster = MONSTER.new()
+	var monster = BOSS.new() if group.get("boss", false) else MONSTER.new()
 	var level = randi_range(group.levels[0], group.levels[1])
 	var extra = 1.0 + (level - group.levels[0]) * 0.1  # +10% bawat level sa loob ng grupo
 	monster.kind = "%s Lv.%d" % [group.name, level]
