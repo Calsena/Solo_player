@@ -8,6 +8,8 @@ const OUT = 30.0  # layo palabas mula sa pader
 const SPEED = 250.0
 const HEIGHT = 100.0  # mas mataas sa mga tore
 const REACH = 4.0
+const KEEP = Rect2(-210, -288, 420, 240)  # sakop ng kastilyo (X, Z), tugma sa kingdom.gd
+const OVER_KEEP = 260.0  # lipad sa ibabaw ng kastilyo (210 m ang taas nito)
 const SEEN = 400.0  # layo na iginuguhit pa ang stable at Tagalipad
 # [totoong segundo, oras ng eksena]: tig-45 segundo ang pagsakay at pagbaba
 const BOARD = [[0, 0.0], [6, 1.5], [12, 3.0], [16, 3.8], [22, 4.8], [26, 5.6], [45, 7.0]]
@@ -350,6 +352,9 @@ func cruise(delta):
 	at = at.move_toward(goal, clampf(at.distance_to(goal) * 2.0, 30.0, SPEED) * delta)
 	# Matarik ang akyat at baba para hindi tumama sa mga tore
 	var height = minf(HEIGHT, minf(31.5 + at.distance_to(begin) * 2.0, 60.0 + at.distance_to(goal) * 2.0))
+	# Umaakyat lalo kapag papalapit o nasa ibabaw ng kastilyo
+	var gap = at.distance_to(at.clamp(KEEP.position, KEEP.end))
+	height = maxf(height, OVER_KEEP - gap * 4.0)
 	dragon.position = Vector3(at.x, height, at.y)
 	if at != goal:
 		turn(Vector3(goal.x - at.x, 0, goal.y - at.y), delta)

@@ -5,6 +5,8 @@ const HALF = 5000.0  # kalahati ng lapad ng kingdom (10 km)
 const GATE = 40.0  # lapad ng daanan ng bawat gate
 const WALL_HEIGHT = 40.0
 const WALL_WIDTH = 10.0
+const CASTLE_SCALE = 10.0  # laki ng kastilyo kumpara sa dati (420 x 210 x 240 m)
+const CASTLE_FRONT = -48.0  # Z ng harapan ng kastilyo; paatras (hilaga) lang ito lumalaki
 const BODY = 0.5  # kapal ng katawan ng player
 const GAP_OUT = 0.1  # sapat kahit sa malayong kingdom (bumababa ang katumpakan ng posisyon)
 
@@ -40,10 +42,11 @@ func _ready():
 			add_wall_tower(Vector3(x, 0, z))
 
 	# Kastilyo
-	add_box(Vector3(42, 21, 24), Vector3(0, 10.5, -60), stone)
-	add_box(Vector3(9, 12, 0.6), Vector3(0, 6, -47.85), wood)  # pinto
+	var keep = Vector3(42, 21, 24) * CASTLE_SCALE
+	add_box(keep, Vector3(0, keep.y / 2, CASTLE_FRONT - keep.z / 2), stone)
+	add_box(Vector3(40, 60, 0.6), Vector3(0, 30, CASTLE_FRONT + 0.15), wood)  # pinto (hindi abot ang stable sa kanan)
 	for side in [-1, 1]:
-		add_tower(Vector3(side * 24, 0, -51), 5.4, 30.0)
+		add_tower(Vector3(side * 24 * CASTLE_SCALE, 0, CASTLE_FRONT - 3 * CASTLE_SCALE), 5.4 * CASTLE_SCALE, 30.0 * CASTLE_SCALE)
 	build_batches()
 
 func add_wall_tower(at):
