@@ -15,9 +15,9 @@ const KEEP_TOWERS = [Vector2(-240, -78), Vector2(240, -78)]  # dalawang tore ng 
 const TOWER_AREA = 75.0
 const OVER_TOWERS = 400.0  # 381 m ang dulo ng bubong
 const SEEN = 400.0  # layo na iginuguhit pa ang stable at Tagalipad
-# [totoong segundo, oras ng eksena]: tig-45 segundo ang pagsakay at pagbaba
-const BOARD = [[0, 0.0], [6, 1.5], [12, 3.0], [16, 3.8], [22, 4.8], [26, 5.6], [45, 7.0]]
-const LAND = [[0, 0.0], [25, 2.0], [28, 2.5], [33, 3.6], [38, 4.3], [45, 5.0]]
+# [totoong segundo, oras ng eksena]: tig-30 segundo ang pagsakay at pagbaba
+const BOARD = [[0, 0.0], [4, 1.5], [8, 3.0], [11, 3.8], [15, 4.8], [17, 5.6], [30, 7.0]]
+const LAND = [[0, 0.0], [17, 2.0], [19, 2.5], [22, 3.6], [25, 4.3], [30, 5.0]]
 const CASTLE = Vector3(35, 0, -35)  # sa kanan ng pinto ng kastilyo
 const GATES = {"South Gate": Vector2(0, 1), "West Gate": Vector2(-1, 0), "East Gate": Vector2(1, 0), "North Gate": Vector2(0, -1), "Castle": Vector2(0, 1)}
 
